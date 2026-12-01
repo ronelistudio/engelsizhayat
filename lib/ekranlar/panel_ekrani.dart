@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'hizmetlerimiz_ekrani.dart';
+import 'karekod_ekrani.dart';
 import 'menu_ekrani.dart';
 import 'profil_ekrani.dart';
 import 'rezervasyonlarim_govde.dart';
 
 /// Uygulamanın ana paneli: yüzen hap şeklinde alt gezinme çubuğu.
 /// Sekmeler: Ana Menü · Rezervasyonlarım · Hizmetlerimiz · Profil
-/// Sağ uçta, şimdilik pasif olan QR düğmesi.
+/// Sağ uçta karekod tarama düğmesi.
 class PanelEkrani extends StatefulWidget {
   final String ad;
   final String email;
@@ -55,11 +56,8 @@ class _PanelEkraniState extends State<PanelEkrani> {
   }
 
   void _qrTeknik(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('Karekod özelliği çok yakında eklenecek.'),
-      ),
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const KarekodEkrani()),
     );
   }
 
@@ -101,12 +99,12 @@ class _PanelEkraniState extends State<PanelEkrani> {
                     ),
                   ),
                 const SizedBox(width: 2),
-                // QR düğmesi (şimdilik pasif)
+                // QR düğmesi
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Semantics(
                     button: true,
-                    label: 'Karekod tara, yakında',
+                    label: 'Karekod tara',
                     child: InkWell(
                       onTap: () => _qrTeknik(context),
                       customBorder: const CircleBorder(),

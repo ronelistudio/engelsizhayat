@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'giris_ekrani.dart';
 import 'rezervasyonlarim_ekrani.dart';
+import 'yardim_ekrani.dart';
 
 /// "Profil" sekmesi — kullanıcı bilgileri.
 /// Ad soyad ve telefon düzenlenebilir; kaydedilince uygulamaya yansır.
@@ -298,11 +299,9 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                         subtitle:
                             const Text('Sık sorulan sorular ve iletişim'),
                         trailing: const Icon(Icons.chevron_right),
-                        onTap: () => ScaffoldMessenger.of(context)
-                            .showSnackBar(
-                          const SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            content: Text('Yardım bölümü çok yakında.'),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const YardimEkrani(),
                           ),
                         ),
                       ),

@@ -1,0 +1,140 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Yardım & Destek: sık sorulan sorular ve iletişim bilgileri.
+class YardimEkrani extends StatelessWidget {
+  const YardimEkrani({super.key});
+
+  static const _renk = Color(0xFF00695C);
+
+  static const _sorular = [
+    (
+      soru: 'Engelli park yeri rezervasyonu nasıl yapılır?',
+      cevap: 'Ana Menü\'den Otopark bölümüne girin, bir otopark seçin ve '
+          '"Rezervasyon Yap" düğmesine dokunun. Tarih ve saat seçtikten '
+          'sonra rezervasyonunuz Rezervasyonlarım sekmesinde görünür.',
+    ),
+    (
+      soru: 'Rezervasyonumu nasıl iptal ederim?',
+      cevap: 'Rezervasyonlarım sekmesinde ilgili rezervasyonun yanındaki '
+          'iptal düğmesine dokunmanız yeterlidir.',
+    ),
+    (
+      soru: 'Karekod tarama ne işe yarar?',
+      cevap: 'Otopark girişlerindeki Engelsiz Yaşam karekodunu taradığınızda '
+          'o otoparkın bilgileri doğrudan açılır. Alt çubuktaki karekod '
+          'düğmesini kullanın.',
+    ),
+    (
+      soru: 'Engelli Araç Kartı bilgilerim nerede saklanıyor?',
+      cevap: 'Araç kartı bilgileriniz yalnızca kendi cihazınızda saklanır, '
+          'herhangi bir sunucuya gönderilmez.',
+    ),
+    (
+      soru: 'Yazı boyutunu veya kontrastı nasıl değiştiririm?',
+      cevap: 'Ekranın köşesindeki erişilebilirlik düğmesine dokunarak yazı '
+          'boyutu, yüksek kontrast ve diğer ayarları değiştirebilirsiniz.',
+    ),
+    (
+      soru: 'Listelenen yerlerin bilgileri yanlışsa ne yapmalıyım?',
+      cevap: 'Aşağıdaki e-posta adresine yerin adını ve hatayı yazmanız '
+          'yeterli. Bilgileri en kısa sürede güncelleriz.',
+    ),
+  ];
+
+  static const _iletisim = [
+    (ikon: Icons.email_outlined, baslik: 'E-posta', deger: 'destek@engelsizyasam.app'),
+    (ikon: Icons.phone_outlined, baslik: 'Destek hattı', deger: '0850 000 00 00'),
+    (ikon: Icons.support_agent, baslik: 'Alo 183 Sosyal Destek', deger: '183'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF4F8F7),
+      appBar: AppBar(
+        title: const Text('Yardım & Destek'),
+        backgroundColor: _renk,
+        foregroundColor: Colors.white,
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text('Sık sorulan sorular',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Card(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    for (final s in _sorular)
+                      ExpansionTile(
+                        leading:
+                            const Icon(Icons.help_outline, color: _renk),
+                        title: Text(s.soru,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                        childrenPadding:
+                            const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        expandedAlignment: Alignment.centerLeft,
+                        children: [
+                          Text(s.cevap,
+                              style: const TextStyle(height: 1.4)),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text('Bize ulaşın',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Card(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
+                child: Column(
+                  children: [
+                    for (final i in _iletisim)
+                      ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: const Color(0xFFE0F2F1),
+                          child: Icon(i.ikon, color: _renk),
+                        ),
+                        title: Text(i.baslik),
+                        subtitle: Text(i.deger),
+                        trailing: IconButton(
+                          tooltip: '${i.baslik} bilgisini kopyala',
+                          icon: const Icon(Icons.copy),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: i.deger));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                content: Text('${i.deger} kopyalandı.'),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Acil durumlarda 112\'yi arayın.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.red.shade800, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -20,7 +20,8 @@ class _ErisilebilirlikAraciState extends State<ErisilebilirlikAraci> {
 
     return Positioned(
       right: 12,
-      bottom: 12,
+      // Alt gezinme çubuğundaki karekod düğmesinin üstünde kalsın
+      bottom: 88,
       child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

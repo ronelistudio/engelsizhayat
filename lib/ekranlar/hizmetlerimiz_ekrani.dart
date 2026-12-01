@@ -1,46 +1,48 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'arac_karti_ekrani.dart';
+import 'mekan_liste_ekrani.dart';
 import 'otopark_ekrani.dart';
 
 /// "Hizmetlerimiz" sekmesi — erişilebilir hizmetler listesi.
 class HizmetlerimizEkrani extends StatelessWidget {
   const HizmetlerimizEkrani({super.key});
 
-  static const _hizmetler = [
+  static final _hizmetler = [
     _Hizmet(
       ikon: Icons.local_parking,
       baslik: 'Otopark',
       aciklama: 'Engelli park yerlerini bulun, rezervasyon yapın',
       renk: Color(0xFF00695C),
-      aktif: true,
+      sayfa: () => const OtoparkEkrani(),
     ),
     _Hizmet(
       ikon: Icons.local_hospital_outlined,
       baslik: 'Sağlık',
       aciklama: 'Erişilebilir hastane ve klinikleri bulun',
       renk: Color(0xFF1565C0),
-      aktif: false,
+      sayfa: () => MekanListeEkrani.saglik(),
     ),
     _Hizmet(
       ikon: Icons.directions_bus_outlined,
       baslik: 'Ulaşım',
       aciklama: 'Engelsiz toplu ulaşım rotalarını keşfedin',
       renk: Color(0xFFE65100),
-      aktif: false,
+      sayfa: () => MekanListeEkrani.ulasim(),
     ),
     _Hizmet(
       ikon: Icons.theater_comedy_outlined,
       baslik: 'Kültür & Etkinlik',
       aciklama: 'Erişilebilir etkinlik ve mekânları görün',
       renk: Color(0xFF6A1B9A),
-      aktif: false,
+      sayfa: () => MekanListeEkrani.kultur(),
     ),
     _Hizmet(
       ikon: Icons.credit_card,
       baslik: 'Engelli Araç Kartı',
       aciklama: 'Aracınızı kaydedin, park hakkınızı yönetin',
       renk: Color(0xFF00695C),
-      aktif: false,
+      sayfa: () => const AracKartiEkrani(),
     ),
   ];
 
@@ -88,14 +90,14 @@ class _Hizmet {
   final String baslik;
   final String aciklama;
   final Color renk;
-  final bool aktif;
+  final Widget Function() sayfa;
 
   const _Hizmet({
     required this.ikon,
     required this.baslik,
     required this.aciklama,
     required this.renk,
-    required this.aktif,
+    required this.sayfa,
   });
 }
 
@@ -107,12 +109,9 @@ class _HizmetKarti extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      elevation: hizmet.aktif ? 2 : 0,
+      elevation: 2,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-          color: hizmet.aktif ? Colors.transparent : Colors.grey.shade300,
-        ),
       ),
       child: ListTile(
         contentPadding:
@@ -126,34 +125,9 @@ class _HizmetKarti extends StatelessWidget {
           ),
           child: Icon(hizmet.ikon, color: hizmet.renk, size: 28),
         ),
-        title: Row(
-          children: [
-            Expanded(
-              child: Text(
-                hizmet.baslik,
-                style:
-                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-            ),
-            if (!hizmet.aktif)
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade100,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'YAKINDA',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.amber.shade900,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-          ],
+        title: Text(
+          hizmet.baslik,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 2),
@@ -163,22 +137,9 @@ class _HizmetKarti extends StatelessWidget {
           ),
         ),
         trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-        onTap: () {
-          if (hizmet.aktif) {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const OtoparkEkrani()),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                behavior: SnackBarBehavior.floating,
-                content: Text(
-                  '${hizmet.baslik} çok yakında eklenecek.',
-                ),
-              ),
-            );
-          }
-        },
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => hizmet.sayfa()),
+        ),
       ),
     );
   }

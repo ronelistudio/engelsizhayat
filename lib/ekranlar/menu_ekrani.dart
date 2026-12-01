@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'mekan_liste_ekrani.dart';
 import 'otopark_ekrani.dart';
 import 'rezervasyonlarim_ekrani.dart';
 
 /// Uygulamanın ana menüsü.
-/// Şimdilik yalnızca Otopark bölümü aktiftir; diğer bölümler "Yakında".
+/// Otopark, Sağlık, Ulaşım ve Kültür & Etkinlik bölümlerine geçiş sağlar.
 class MenuEkrani extends StatelessWidget {
   final String ad;
   final String email;
@@ -35,33 +36,33 @@ class MenuEkrani extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bolumler = [
-      const _BolumKarti(
+      _BolumKarti(
         ikon: Icons.local_parking,
         baslik: 'Otopark',
         aciklama: 'Engelli park yerlerini bulun, rezervasyon yapın',
         renk: Color(0xFF00695C),
-        aktif: true,
+        sayfa: () => const OtoparkEkrani(),
       ),
-      const _BolumKarti(
+      _BolumKarti(
         ikon: Icons.local_hospital_outlined,
         baslik: 'Sağlık',
         aciklama: 'Erişilebilir hastane ve klinikleri bulun',
         renk: Color(0xFF1565C0),
-        aktif: false,
+        sayfa: () => MekanListeEkrani.saglik(),
       ),
-      const _BolumKarti(
+      _BolumKarti(
         ikon: Icons.directions_bus_outlined,
         baslik: 'Ulaşım',
         aciklama: 'Engelsiz toplu ulaşım rotalarını keşfedin',
         renk: Color(0xFFE65100),
-        aktif: false,
+        sayfa: () => MekanListeEkrani.ulasim(),
       ),
-      const _BolumKarti(
+      _BolumKarti(
         ikon: Icons.theater_comedy_outlined,
         baslik: 'Kültür & Etkinlik',
         aciklama: 'Erişilebilir etkinlik ve mekânları görün',
         renk: Color(0xFF6A1B9A),
-        aktif: false,
+        sayfa: () => MekanListeEkrani.kultur(),
       ),
     ];
 
@@ -202,24 +203,9 @@ class MenuEkrani extends StatelessWidget {
               for (final bolum in bolumler)
                 _BolumKartWidget(
                   kart: bolum,
-                  onTik: () {
-                    if (bolum.aktif) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const OtoparkEkrani(),
-                        ),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          content: Text(
-                            '${bolum.baslik} bölümü çok yakında eklenecek.',
-                          ),
-                        ),
-                      );
-                    }
-                  },
+                  onTik: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => bolum.sayfa()),
+                  ),
                 ),
               ],
             ),
@@ -273,14 +259,14 @@ class _BolumKarti {
   final String baslik;
   final String aciklama;
   final Color renk;
-  final bool aktif;
+  final Widget Function() sayfa;
 
   const _BolumKarti({
     required this.ikon,
     required this.baslik,
     required this.aciklama,
     required this.renk,
-    required this.aktif,
+    required this.sayfa,
   });
 }
 
@@ -293,12 +279,9 @@ class _BolumKartWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      elevation: kart.aktif ? 3 : 0,
+      elevation: 3,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: kart.aktif ? Colors.transparent : Colors.grey.shade300,
-        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -332,28 +315,6 @@ class _BolumKartWidget extends StatelessWidget {
                   ),
                 ],
               ),
-              if (!kart.aktif)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.shade100,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      'YAKINDA',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.amber.shade900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
