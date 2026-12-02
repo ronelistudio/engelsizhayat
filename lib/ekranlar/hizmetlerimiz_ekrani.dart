@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/kategoriler.dart';
 import 'arac_karti_ekrani.dart';
 import 'mekan_liste_ekrani.dart';
 import 'otopark_ekrani.dart';
+import 'sehir_secici.dart';
 
 /// "Hizmetlerimiz" sekmesi — erişilebilir hizmetler listesi.
 class HizmetlerimizEkrani extends StatelessWidget {
@@ -13,35 +15,22 @@ class HizmetlerimizEkrani extends StatelessWidget {
       ikon: Icons.local_parking,
       baslik: 'Otopark',
       aciklama: 'Engelli park yerlerini bulun, rezervasyon yapın',
-      renk: Color(0xFF00695C),
+      renk: const Color(0xFF00695C),
       sayfa: () => const OtoparkEkrani(),
     ),
-    _Hizmet(
-      ikon: Icons.local_hospital_outlined,
-      baslik: 'Sağlık',
-      aciklama: 'Erişilebilir hastane ve klinikleri bulun',
-      renk: Color(0xFF1565C0),
-      sayfa: () => MekanListeEkrani.saglik(),
-    ),
-    _Hizmet(
-      ikon: Icons.directions_bus_outlined,
-      baslik: 'Ulaşım',
-      aciklama: 'Engelsiz toplu ulaşım rotalarını keşfedin',
-      renk: Color(0xFFE65100),
-      sayfa: () => MekanListeEkrani.ulasim(),
-    ),
-    _Hizmet(
-      ikon: Icons.theater_comedy_outlined,
-      baslik: 'Kültür & Etkinlik',
-      aciklama: 'Erişilebilir etkinlik ve mekânları görün',
-      renk: Color(0xFF6A1B9A),
-      sayfa: () => MekanListeEkrani.kultur(),
-    ),
+    for (final k in kategoriler.where((k) => k.kod != 'otopark'))
+      _Hizmet(
+        ikon: k.ikon,
+        baslik: k.baslik,
+        aciklama: k.aciklama,
+        renk: k.renk,
+        sayfa: () => MekanListeEkrani(kategori: k),
+      ),
     _Hizmet(
       ikon: Icons.credit_card,
       baslik: 'Engelli Araç Kartı',
       aciklama: 'Aracınızı kaydedin, park hakkınızı yönetin',
-      renk: Color(0xFF00695C),
+      renk: const Color(0xFF00695C),
       sayfa: () => const AracKartiEkrani(),
     ),
   ];
@@ -73,7 +62,9 @@ class HizmetlerimizEkrani extends StatelessWidget {
                     color: Colors.grey.shade800,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                const SehirKarti(),
+                const SizedBox(height: 12),
                 for (final hizmet in _hizmetler)
                   _HizmetKarti(hizmet: hizmet),
               ],

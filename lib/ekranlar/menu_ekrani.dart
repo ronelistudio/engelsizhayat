@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/kategoriler.dart';
 import 'mekan_liste_ekrani.dart';
+import 'sehir_secici.dart';
 import 'otopark_ekrani.dart';
 import 'rezervasyonlarim_ekrani.dart';
 
 /// Uygulamanın ana menüsü.
-/// Otopark, Sağlık, Ulaşım ve Kültür & Etkinlik bölümlerine geçiş sağlar.
+/// Otopark ve şehir bazlı hizmet bölümlerine geçiş sağlar.
 class MenuEkrani extends StatelessWidget {
   final String ad;
   final String email;
@@ -40,30 +42,17 @@ class MenuEkrani extends StatelessWidget {
         ikon: Icons.local_parking,
         baslik: 'Otopark',
         aciklama: 'Engelli park yerlerini bulun, rezervasyon yapın',
-        renk: Color(0xFF00695C),
+        renk: const Color(0xFF00695C),
         sayfa: () => const OtoparkEkrani(),
       ),
-      _BolumKarti(
-        ikon: Icons.local_hospital_outlined,
-        baslik: 'Sağlık',
-        aciklama: 'Erişilebilir hastane ve klinikleri bulun',
-        renk: Color(0xFF1565C0),
-        sayfa: () => MekanListeEkrani.saglik(),
-      ),
-      _BolumKarti(
-        ikon: Icons.directions_bus_outlined,
-        baslik: 'Ulaşım',
-        aciklama: 'Engelsiz toplu ulaşım rotalarını keşfedin',
-        renk: Color(0xFFE65100),
-        sayfa: () => MekanListeEkrani.ulasim(),
-      ),
-      _BolumKarti(
-        ikon: Icons.theater_comedy_outlined,
-        baslik: 'Kültür & Etkinlik',
-        aciklama: 'Erişilebilir etkinlik ve mekânları görün',
-        renk: Color(0xFF6A1B9A),
-        sayfa: () => MekanListeEkrani.kultur(),
-      ),
+      for (final k in kategoriler.where((k) => k.kod != 'otopark'))
+        _BolumKarti(
+          ikon: k.ikon,
+          baslik: k.baslik,
+          aciklama: k.aciklama,
+          renk: k.renk,
+          sayfa: () => MekanListeEkrani(kategori: k),
+        ),
     ];
 
     return Scaffold(
@@ -183,7 +172,9 @@ class MenuEkrani extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          const SehirKarti(),
+          const SizedBox(height: 16),
           const Text(
             'Bölümler',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -310,6 +301,8 @@ class _BolumKartWidget extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     kart.aciklama,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style:
                         TextStyle(fontSize: 11.5, color: Colors.grey.shade800),
                   ),

@@ -26,6 +26,18 @@ class YardimEkrani extends StatelessWidget {
           'düğmesini kullanın.',
     ),
     (
+      soru: 'Şehrimi nasıl değiştiririm?',
+      cevap: 'Profil sekmesindeki "Şehrim" bölümünden veya Ana Menü\'deki '
+          'şehir kartından ilinizi seçin. Tüm hizmetler seçtiğiniz ile göre '
+          'listelenir.',
+    ),
+    (
+      soru: 'Yerlerin bilgileri nereden geliyor?',
+      cevap: 'Hastane, istasyon, müze gibi yerlerin bilgileri '
+          'OpenStreetMap\'ten alınır. Bu bilgiler gönüllülerce girildiği için '
+          'eksik veya eski olabilir; gitmeden önce doğrulamanızı öneririz.',
+    ),
+    (
       soru: 'Engelli Araç Kartı bilgilerim nerede saklanıyor?',
       cevap: 'Araç kartı bilgileriniz yalnızca kendi cihazınızda saklanır, '
           'herhangi bir sunucuya gönderilmez.',

@@ -6,10 +6,12 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'ekranlar/giris_ekrani.dart';
 import 'erisilebilirlik/erisilebilirlik.dart';
 import 'erisilebilirlik/erisilebilirlik_araci.dart';
+import 'servisler/sehir_servisi.dart';
 import 'tema.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SehirServisi.yukle();
   runApp(const EngelsizYasamApp());
 }
 

@@ -1,55 +1,19 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import '../data/ornek_mekanlar.dart';
+import '../data/kategoriler.dart';
+import '../data/sehirler.dart';
 import '../models/mekan.dart';
+import '../servisler/sehir_servisi.dart';
+import 'sehir_secici.dart';
 
-/// Sağlık, Ulaşım ve Kültür & Etkinlik bölümlerinin ortak liste ekranı:
-/// arama kutusu, tür filtreleri, kartlar ve detay sayfası.
+/// Bir hizmet kategorisinin, seçili şehirdeki yerlerini listeler:
+/// arama, tür filtresi, "yalnızca erişilebilir" seçeneği ve detay sayfası.
 class MekanListeEkrani extends StatefulWidget {
-  final String baslik;
-  final String aramaIpucu;
-  final IconData ikon;
-  final Color renk;
-  final List<Mekan> mekanlar;
-  final String bilgiEtiketi; // Detayda "bilgi" alanının başlığı
+  final Kategori kategori;
 
-  const MekanListeEkrani({
-    super.key,
-    required this.baslik,
-    required this.aramaIpucu,
-    required this.ikon,
-    required this.renk,
-    required this.mekanlar,
-    required this.bilgiEtiketi,
-  });
-
-  factory MekanListeEkrani.saglik() => const MekanListeEkrani(
-        baslik: 'Erişilebilir Sağlık',
-        aramaIpucu: 'Hastane, klinik veya eczane ara...',
-        ikon: Icons.local_hospital_outlined,
-        renk: Color(0xFF1565C0),
-        mekanlar: ornekSaglikYerleri,
-        bilgiEtiketi: 'Çalışma saatleri',
-      );
-
-  factory MekanListeEkrani.ulasim() => const MekanListeEkrani(
-        baslik: 'Engelsiz Ulaşım',
-        aramaIpucu: 'Hat, durak veya istasyon ara...',
-        ikon: Icons.directions_bus_outlined,
-        renk: Color(0xFFE65100),
-        mekanlar: ornekUlasimHatlari,
-        bilgiEtiketi: 'Sefer sıklığı',
-      );
-
-  factory MekanListeEkrani.kultur() => const MekanListeEkrani(
-        baslik: 'Kültür & Etkinlik',
-        aramaIpucu: 'Etkinlik veya mekân ara...',
-        ikon: Icons.theater_comedy_outlined,
-        renk: Color(0xFF6A1B9A),
-        mekanlar: ornekEtkinlikler,
-        bilgiEtiketi: 'Tarih ve saat',
-      );
+  const MekanListeEkrani({super.key, required this.kategori});
 
   @override
   State<MekanListeEkrani> createState() => _MekanListeEkraniState();
@@ -59,6 +23,9 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
   final _aramaController = TextEditingController();
   String _arama = '';
   String? _tur; // null = Tümü
+  bool _yalnizErisilebilir = false;
+
+  Kategori get _k => widget.kategori;
 
   @override
   void dispose() {
@@ -66,195 +33,298 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
     super.dispose();
   }
 
-  List<String> get _turler =>
-      widget.mekanlar.map((m) => m.tur).toSet().toList();
-
-  List<Mekan> get _filtreliListe {
+  List<Mekan> _filtrele(List<Mekan> tumu) {
     final q = _arama.toLowerCase();
-    return widget.mekanlar.where((m) {
+    return tumu.where((m) {
       if (_tur != null && m.tur != _tur) return false;
+      if (_yalnizErisilebilir &&
+          m.erisim != Erisim.uygun &&
+          m.erisim != Erisim.kismen) {
+        return false;
+      }
       if (q.isEmpty) return true;
       return m.ad.toLowerCase().contains(q) ||
           m.adres.toLowerCase().contains(q) ||
-          m.ozellikler.any((o) => o.toLowerCase().contains(q));
+          (m.ilce?.toLowerCase().contains(q) ?? false);
     }).toList()
-      ..sort((a, b) => a.mesafeKm.compareTo(b.mesafeKm));
+      // Erişilebilir yerler üstte, sonra ada göre (veri dosyası ada göre sıralı)
+      ..sort((a, b) {
+        final f = _sira(a.erisim).compareTo(_sira(b.erisim));
+        return f != 0 ? f : a.ad.compareTo(b.ad);
+      });
   }
+
+  static int _sira(Erisim e) => switch (e) {
+        Erisim.uygun => 0,
+        Erisim.kismen => 1,
+        Erisim.bilinmiyor => 2,
+        Erisim.uygunDegil => 3,
+      };
 
   @override
   Widget build(BuildContext context) {
-    final liste = _filtreliListe;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F8F7),
-      appBar: AppBar(
-        title: Text(widget.baslik),
-        backgroundColor: widget.renk,
-        foregroundColor: Colors.white,
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 860),
-          child: Column(
+    return ValueListenableBuilder<String>(
+      valueListenable: SehirServisi.secili,
+      builder: (context, il, _) => Scaffold(
+        backgroundColor: const Color(0xFFF4F8F7),
+        appBar: AppBar(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: TextField(
-                  controller: _aramaController,
-                  decoration: InputDecoration(
-                    hintText: widget.aramaIpucu,
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _arama.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Aramayı temizle',
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              _aramaController.clear();
-                              setState(() => _arama = '');
-                            },
-                          ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                  onChanged: (d) => setState(() => _arama = d.trim()),
-                ),
-              ),
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+              Text(_k.baslik),
+              Text(sehirAdi(il),
+                  style: const TextStyle(fontSize: 13, color: Colors.white70)),
+            ],
+          ),
+          backgroundColor: _k.renk,
+          foregroundColor: Colors.white,
+          actions: [
+            TextButton.icon(
+              onPressed: () async {
+                await sehirSec(context);
+                setState(() => _tur = null);
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              icon: const Icon(Icons.location_city),
+              label: const Text('Şehir'),
+            ),
+          ],
+        ),
+        body: FutureBuilder<Map<String, List<Mekan>>>(
+          future: SehirServisi.veri(il),
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final tumu = snap.data?[_k.kod] ?? const <Mekan>[];
+            if (tumu.isEmpty) return _bos(il);
+            final turler = tumu.map((m) => m.tur).toSet().toList()..sort();
+            final liste = _filtrele(tumu);
+            return Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 860),
+                child: Column(
                   children: [
-                    _cip('Tümü', null),
-                    for (final t in _turler) _cip(t, t),
+                    _aramaKutusu(),
+                    SizedBox(
+                      height: 44,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        children: [
+                          _cip(
+                            'Erişilebilir',
+                            _yalnizErisilebilir,
+                            () => setState(() =>
+                                _yalnizErisilebilir = !_yalnizErisilebilir),
+                            ikon: Icons.accessible,
+                          ),
+                          _cip('Tümü', _tur == null,
+                              () => setState(() => _tur = null)),
+                          if (turler.length > 1)
+                            for (final t in turler)
+                              _cip(t, _tur == t,
+                                  () => setState(() => _tur = t)),
+                        ],
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                        child: Text(
+                          '${liste.length} yer listelendi',
+                          style: TextStyle(
+                              color: Colors.grey.shade800, fontSize: 12.5),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: liste.isEmpty
+                          ? _sonucYok()
+                          : ListView.builder(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                              itemCount: liste.length + 1,
+                              itemBuilder: (context, i) => i == liste.length
+                                  ? const _Kaynak()
+                                  : _MekanKarti(
+                                      mekan: liste[i],
+                                      kategori: _k,
+                                      onTap: () => Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => MekanDetayEkrani(
+                                            mekan: liste[i],
+                                            kategori: _k,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Text(
-                    '${liste.length} sonuç listelendi',
-                    style:
-                        TextStyle(color: Colors.grey.shade800, fontSize: 12.5),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _aramaKutusu() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: TextField(
+          controller: _aramaController,
+          decoration: InputDecoration(
+            hintText: 'Ad, adres veya ilçe ara...',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _arama.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Aramayı temizle',
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _aramaController.clear();
+                      setState(() => _arama = '');
+                    },
                   ),
-                ),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+          ),
+          onChanged: (d) => setState(() => _arama = d.trim()),
+        ),
+      );
+
+  Widget _cip(String etiket, bool secili, VoidCallback onTap,
+      {IconData? ikon}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: FilterChip(
+        avatar: ikon == null
+            ? null
+            : Icon(ikon, size: 17, color: secili ? Colors.white : _k.renk),
+        label: Text(etiket),
+        selected: secili,
+        showCheckmark: false,
+        selectedColor: _k.renk,
+        labelStyle: TextStyle(
+          color: secili ? Colors.white : _k.renk,
+          fontWeight: FontWeight.w600,
+        ),
+        onSelected: (_) => onTap(),
+      ),
+    );
+  }
+
+  Widget _sonucYok() => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.search_off, size: 64, color: Colors.grey.shade800),
+              const SizedBox(height: 12),
+              const Text('Sonuç bulunamadı',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text('Arama veya filtreleri değiştirmeyi deneyin.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey.shade800)),
+            ],
+          ),
+        ),
+      );
+
+  Widget _bos(String il) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(_k.ikon, size: 64, color: _k.renk),
+              const SizedBox(height: 12),
+              Text(
+                '${sehirAdi(il)} için bu bölümde henüz kayıt yok',
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
-              Expanded(
-                child: liste.isEmpty
-                    ? _bosListe()
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                        itemCount: liste.length,
-                        itemBuilder: (context, i) => _MekanKarti(
-                          mekan: liste[i],
-                          renk: widget.renk,
-                          ikon: widget.ikon,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => MekanDetayEkrani(
-                                mekan: liste[i],
-                                renk: widget.renk,
-                                ikon: widget.ikon,
-                                bilgiEtiketi: widget.bilgiEtiketi,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => sehirSec(context),
+                style: FilledButton.styleFrom(backgroundColor: _k.renk),
+                icon: const Icon(Icons.location_city),
+                label: const Text('Başka şehir seç'),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _cip(String etiket, String? tur) {
-    final secili = _tur == tur;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: FilterChip(
-        label: Text(etiket),
-        selected: secili,
-        showCheckmark: false,
-        selectedColor: widget.renk,
-        labelStyle: TextStyle(
-          color: secili ? Colors.white : widget.renk,
-          fontWeight: FontWeight.w600,
-        ),
-        onSelected: (_) => setState(() => _tur = tur),
-      ),
-    );
-  }
-
-  Widget _bosListe() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.search_off, size: 64, color: Colors.grey.shade800),
-            const SizedBox(height: 12),
-            const Text(
-              'Sonuç bulunamadı',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Arama veya filtreleri değiştirmeyi deneyin.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade800),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      );
 }
+
+/// Erişim durumunun renk, simge ve metni.
+({Color renk, IconData ikon, String metin}) erisimBilgisi(Erisim e) =>
+    switch (e) {
+      Erisim.uygun => (
+          renk: const Color(0xFF2E7D32),
+          ikon: Icons.accessible,
+          metin: 'Erişilebilir'
+        ),
+      Erisim.kismen => (
+          renk: const Color(0xFFEF6C00),
+          ikon: Icons.accessible_forward,
+          metin: 'Kısmen erişilebilir'
+        ),
+      Erisim.uygunDegil => (
+          renk: const Color(0xFFC62828),
+          ikon: Icons.not_accessible,
+          metin: 'Erişilebilir değil'
+        ),
+      Erisim.bilinmiyor => (
+          renk: const Color(0xFF616161),
+          ikon: Icons.help_outline,
+          metin: 'Erişim bilgisi yok'
+        ),
+    };
 
 class _MekanKarti extends StatelessWidget {
   final Mekan mekan;
-  final Color renk;
-  final IconData ikon;
+  final Kategori kategori;
   final VoidCallback onTap;
 
   const _MekanKarti({
     required this.mekan,
-    required this.renk,
-    required this.ikon,
+    required this.kategori,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final e = erisimBilgisi(mekan.erisim);
     return Card(
       elevation: 2,
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
               Container(
-                width: 56,
-                height: 56,
+                width: 50,
+                height: 50,
                 decoration: BoxDecoration(
-                  color: renk,
-                  borderRadius: BorderRadius.circular(16),
+                  color: kategori.renk,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(ikon, color: Colors.white, size: 30),
+                child: Icon(kategori.ikon, color: Colors.white, size: 28),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -264,32 +334,31 @@ class _MekanKarti extends StatelessWidget {
                     Text(
                       mekan.ad,
                       style: const TextStyle(
-                          fontSize: 15.5, fontWeight: FontWeight.bold),
+                          fontSize: 15, fontWeight: FontWeight.bold),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      mekan.adres,
-                      style:
-                          TextStyle(fontSize: 11.5, color: Colors.grey.shade800),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
+                    if (mekan.adres.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        mekan.adres,
+                        style: TextStyle(
+                            fontSize: 11.5, color: Colors.grey.shade800),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        etiket(Icons.category_outlined, mekan.tur, renk),
-                        if (mekan.mesafeKm > 0)
-                          etiket(Icons.near_me,
-                              '${mekan.mesafeKm.toStringAsFixed(1)} km',
-                              Colors.blueGrey),
-                        etiket(Icons.schedule, mekan.bilgi,
-                            Colors.teal.shade800),
-                        etiket(Icons.star, mekan.puan.toStringAsFixed(1),
-                            Colors.amber.shade900),
+                        etiket(Icons.category_outlined, mekan.tur,
+                            kategori.renk),
+                        etiket(e.ikon, e.metin, e.renk),
+                        if (mekan.engelliTuvaleti == true)
+                          etiket(Icons.wc, 'Engelli tuvaleti',
+                              Colors.teal.shade800),
                       ],
                     ),
                   ],
@@ -330,23 +399,51 @@ Widget etiket(IconData ikon, String metin, Color renk) {
   );
 }
 
-/// Seçilen yerin ayrıntıları ve erişilebilirlik özellikleri.
+class _Kaynak extends StatelessWidget {
+  const _Kaynak();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Text(
+          'Veriler: © OpenStreetMap katkıda bulunanlar (ODbL). '
+          'Bilgiler gönüllülerce girilir; gitmeden önce doğrulamanız önerilir.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11, color: Colors.grey.shade800),
+        ),
+      );
+}
+
+/// Seçilen yerin ayrıntıları.
 class MekanDetayEkrani extends StatelessWidget {
   final Mekan mekan;
-  final Color renk;
-  final IconData ikon;
-  final String bilgiEtiketi;
+  final Kategori kategori;
 
   const MekanDetayEkrani({
     super.key,
     required this.mekan,
-    required this.renk,
-    required this.ikon,
-    required this.bilgiEtiketi,
+    required this.kategori,
   });
+
+  Future<void> _ac(BuildContext context, Uri uri) async {
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text('Bağlantı açılamadı.'),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final renk = kategori.renk;
+    final e = erisimBilgisi(mekan.erisim);
+    final harita = Uri.parse(
+        'https://www.google.com/maps/search/?api=1&query=${mekan.lat},${mekan.lon}');
+
     return Scaffold(
       backgroundColor: const Color(0xFFF4F8F7),
       appBar: AppBar(
@@ -358,43 +455,71 @@ class MekanDetayEkrani extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
             children: [
               Row(
                 children: [
                   CircleAvatar(
                     radius: 30,
                     backgroundColor: renk.withValues(alpha: 0.12),
-                    child: Icon(ikon, color: renk, size: 32),
+                    child: Icon(kategori.ikon, color: renk, size: 32),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Text(
-                      mekan.ad,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.bold),
-                    ),
+                    child: Text(mekan.ad,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: e.renk.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(e.ikon, color: e.renk, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(e.metin,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: e.renk)),
+                          if (mekan.erisim == Erisim.bilinmiyor)
+                            const Text(
+                                'Bu yerin tekerlekli sandalye erişim bilgisi '
+                                'henüz girilmemiş. Gitmeden önce aramanızı öneririz.'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
               Card(
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16)),
                 child: Column(
                   children: [
-                    _satir(Icons.place_outlined, 'Adres', mekan.adres),
-                    _satir(Icons.schedule, bilgiEtiketi, mekan.bilgi),
-                    if (mekan.mesafeKm > 0)
-                      _satir(Icons.near_me, 'Mesafe',
-                          '${mekan.mesafeKm.toStringAsFixed(1)} km'),
-                    _satir(Icons.star_outline, 'Erişilebilirlik puanı',
-                        '${mekan.puan.toStringAsFixed(1)} / 10'),
+                    if (mekan.adres.isNotEmpty)
+                      _satir(Icons.place_outlined, 'Adres', mekan.adres, renk),
+                    if (mekan.saatTr != null)
+                      _satir(Icons.schedule, 'Çalışma saatleri', mekan.saatTr!,
+                          renk),
                     if (mekan.telefon != null)
                       ListTile(
                         leading: Icon(Icons.phone_outlined, color: renk),
                         title: const Text('Telefon'),
                         subtitle: Text(mekan.telefon!),
+                        onTap: () => _ac(context,
+                            Uri.parse('tel:${mekan.telefon!.replaceAll(' ', '')}')),
                         trailing: IconButton(
                           tooltip: 'Numarayı kopyala',
                           icon: const Icon(Icons.copy),
@@ -410,32 +535,52 @@ class MekanDetayEkrani extends StatelessWidget {
                           },
                         ),
                       ),
+                    if (mekan.web != null)
+                      ListTile(
+                        leading: Icon(Icons.language, color: renk),
+                        title: const Text('Web sitesi'),
+                        subtitle: Text(mekan.web!,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        onTap: () {
+                          final w = mekan.web!;
+                          _ac(context,
+                              Uri.parse(w.startsWith('http') ? w : 'https://$w'));
+                        },
+                      ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text('Hakkında',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 6),
-              Text(mekan.aciklama,
-                  style: const TextStyle(fontSize: 14.5, height: 1.4)),
-              const SizedBox(height: 18),
-              const Text('Erişilebilirlik özellikleri',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final o in mekan.ozellikler)
-                    Chip(
-                      avatar: Icon(Icons.check_circle, size: 18, color: renk),
-                      label: Text(o),
-                      backgroundColor: renk.withValues(alpha: 0.08),
-                      side: BorderSide.none,
-                    ),
-                ],
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 52,
+                child: FilledButton.icon(
+                  onPressed: () => _ac(context, harita),
+                  style: FilledButton.styleFrom(backgroundColor: renk),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('Haritada aç ve yol tarifi al'),
+                ),
               ),
+              if (mekan.ozellikler.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                const Text('Erişilebilirlik bilgileri',
+                    style:
+                        TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final o in mekan.ozellikler)
+                      Chip(
+                        avatar: Icon(Icons.check_circle, size: 18, color: renk),
+                        label: Text(o),
+                        backgroundColor: renk.withValues(alpha: 0.08),
+                        side: BorderSide.none,
+                      ),
+                  ],
+                ),
+              ],
+              const _Kaynak(),
             ],
           ),
         ),
@@ -443,7 +588,8 @@ class MekanDetayEkrani extends StatelessWidget {
     );
   }
 
-  Widget _satir(IconData i, String baslik, String deger) => ListTile(
+  Widget _satir(IconData i, String baslik, String deger, Color renk) =>
+      ListTile(
         leading: Icon(i, color: renk),
         title: Text(baslik),
         subtitle: Text(deger),

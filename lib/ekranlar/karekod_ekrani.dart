@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import '../data/ornek_mekanlar.dart';
+import '../data/kategoriler.dart';
 import '../data/ornek_veriler.dart';
+import '../servisler/sehir_servisi.dart';
 import 'mekan_liste_ekrani.dart';
 import 'otopark_detay_ekrani.dart';
 
@@ -32,7 +33,7 @@ class _KarekodEkraniState extends State<KarekodEkrani> {
   }
 
   /// Okunan kodu çözümler; tanınırsa ilgili sayfayı açar.
-  void _kodIsle(String ham) {
+  Future<void> _kodIsle(String ham) async {
     if (_islendi) return;
     var id = ham.trim();
     if (id.toLowerCase().startsWith('engelsizyasam:')) {
@@ -44,23 +45,16 @@ class _KarekodEkraniState extends State<KarekodEkrani> {
     for (final p in ornekParkYerleri) {
       if (p.id == id) hedef = OtoparkDetayEkrani(parkYeri: p);
     }
-    final gruplar = [
-      (ornekSaglikYerleri, MekanListeEkrani.saglik()),
-      (ornekUlasimHatlari, MekanListeEkrani.ulasim()),
-      (ornekEtkinlikler, MekanListeEkrani.kultur()),
-    ];
-    for (final (liste, ekran) in gruplar) {
-      for (final m in liste) {
+    // Seçili şehrin yerleri (OpenStreetMap kimliği, ör. n123456)
+    final veri = await SehirServisi.veri(SehirServisi.secili.value);
+    for (final e in veri.entries) {
+      for (final m in e.value) {
         if (m.id == id) {
-          hedef = MekanDetayEkrani(
-            mekan: m,
-            renk: ekran.renk,
-            ikon: ekran.ikon,
-            bilgiEtiketi: ekran.bilgiEtiketi,
-          );
+          hedef = MekanDetayEkrani(mekan: m, kategori: kategori(e.key));
         }
       }
     }
+    if (!mounted || _islendi) return;
 
     if (hedef == null) {
       ScaffoldMessenger.of(context)

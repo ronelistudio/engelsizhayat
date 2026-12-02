@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'giris_ekrani.dart';
 import 'rezervasyonlarim_ekrani.dart';
+import 'sehir_secici.dart';
 import 'yardim_ekrani.dart';
 
 /// "Profil" sekmesi — kullanıcı bilgileri.
@@ -262,6 +263,14 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                   ),
                 ),
 
+                const SizedBox(height: 14),
+
+                // ── Şehrim ──
+                _bolumBaslik('Şehrim'),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: SehirKarti(),
+                ),
                 const SizedBox(height: 14),
 
                 // ── Diğer ──
