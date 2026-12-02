@@ -185,7 +185,7 @@ class _RezervasyonlarimGovdeState extends State<RezervasyonlarimGovde> {
 
   Widget _bosDurum() {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

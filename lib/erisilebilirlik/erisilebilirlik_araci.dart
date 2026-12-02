@@ -140,7 +140,7 @@ class _Panel extends StatelessWidget {
               _anahtarSatir(
                 ikon: Icons.contrast,
                 etiket: 'Yüksek kontrast',
-                aciklama: 'Siyah zemin, sarı vurgu',
+                aciklama: 'Siyah zemin, açık renkli yazı',
                 deger: ayar.yuksekKontrast,
                 onChanged: (_) => ayar.yuksekKontrastDegistir(),
               ),

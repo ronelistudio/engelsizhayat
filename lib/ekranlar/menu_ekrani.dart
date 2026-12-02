@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/kategoriler.dart';
+import 'acil_ekrani.dart';
+import 'arama_ekrani.dart';
+import 'haklar_ekrani.dart';
+import 'iletisim_kartlari_ekrani.dart';
 import 'mekan_liste_ekrani.dart';
 import 'sehir_secici.dart';
 import 'otopark_ekrani.dart';
@@ -174,6 +178,10 @@ class MenuEkrani extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const SehirKarti(),
+          const SizedBox(height: 10),
+          const _AramaDugmesi(),
+          const SizedBox(height: 10),
+          const _HizliErisim(),
           const SizedBox(height: 16),
           const Text(
             'Bölümler',
@@ -245,6 +253,102 @@ class MenuEkrani extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Arama sayfasını açan, arama kutusu görünümlü düğme.
+class _AramaDugmesi extends StatelessWidget {
+  const _AramaDugmesi();
+
+  @override
+  Widget build(BuildContext context) => Card(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: Colors.teal.shade100),
+        ),
+        child: ListTile(
+          leading: const Icon(Icons.search, color: Color(0xFF00695C)),
+          title: const Text('Tüm hizmetlerde ara'),
+          subtitle: const Text('Eczane, müze, kafe, ilçe...'),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const AramaEkrani())),
+        ),
+      );
+}
+
+/// Acil yardım, haklar ve iletişim kartları düğmeleri.
+class _HizliErisim extends StatelessWidget {
+  const _HizliErisim();
+
+  @override
+  Widget build(BuildContext context) {
+    final dugmeler = [
+      _dugme(context, Icons.emergency, 'Acil Yardım', const Color(0xFFB71C1C),
+          () => const AcilEkrani()),
+      _dugme(context, Icons.gavel, 'Haklarım', const Color(0xFF1565C0),
+          () => const HaklarEkrani()),
+      _dugme(context, Icons.record_voice_over, 'İletişim Kartları',
+          const Color(0xFF4527A0), () => const IletisimKartlariEkrani()),
+    ];
+    // Büyük yazıda yan yana sığmaz, alt alta dizilir.
+    if (MediaQuery.textScalerOf(context).scale(10) > 12.5) {
+      return Column(
+        children: [
+          for (final d in dugmeler)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SizedBox(width: double.infinity, child: d),
+            ),
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, d) in dugmeler.indexed) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: d),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dugme(BuildContext context, IconData ikon, String yazi, Color renk,
+          Widget Function() sayfa) =>
+      Material(
+        color: renk,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => sayfa())),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(ikon, color: Colors.white, size: 30),
+                  const SizedBox(height: 6),
+                  Text(
+                    yazi,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _BolumKarti {

@@ -54,6 +54,8 @@ class Mekan {
         .replaceAll(';', ' ·');
   }
 
+  bool get erisilebilir => erisim == Erisim.uygun || erisim == Erisim.kismen;
+
   Map<String, dynamic> toJson() => {
         'i': id,
         'a': ad,

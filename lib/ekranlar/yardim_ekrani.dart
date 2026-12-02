@@ -1,5 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'ortak.dart';
 
 /// Yardım & Destek: sık sorulan sorular ve iletişim bilgileri.
 class YardimEkrani extends StatelessWidget {
@@ -44,6 +45,20 @@ class YardimEkrani extends StatelessWidget {
           'yalnızca "Yakınımdakiler"e dokunduğunuzda, yerleri uzaklığa göre '
           'sıralamak için kullanılır ve kaydedilmez. Haritayı açtığınızda '
           'baktığınız bölgenin görüntüleri OpenStreetMap sunucularından iner.',
+    ),
+    (
+      soru: 'Acil bilgilerim ve notlarım nerede saklanıyor?',
+      cevap: 'Acil bilgi kartınız, yer notlarınız ve kendi iletişim '
+          'kartlarınız yalnızca bu cihazda saklanır. Konum mesajını siz '
+          '"gönder"e basmadan uygulama kimseye göndermez. Uygulamayı '
+          'silerseniz veya tarayıcı verilerini temizlerseniz bu bilgiler de '
+          'silinir.',
+    ),
+    (
+      soru: 'İletişim kartları ne işe yarar?',
+      cevap: 'Konuşmadan derdinizi anlatmanız içindir. Seçtiğiniz cümle ekranı '
+          'dolduran yazıyla açılır; karşınızdakine gösterebilir veya telefona '
+          'okutabilirsiniz. Kendi cümlelerinizi de ekleyebilirsiniz.',
     ),
     (
       soru: 'Uygulama internetsiz çalışır mı?',
@@ -136,15 +151,8 @@ class YardimEkrani extends StatelessWidget {
                         trailing: IconButton(
                           tooltip: '${i.baslik} bilgisini kopyala',
                           icon: const Icon(Icons.copy),
-                          onPressed: () {
-                            Clipboard.setData(ClipboardData(text: i.deger));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                content: Text('${i.deger} kopyalandı.'),
-                              ),
-                            );
-                          },
+                          onPressed: () => kopyala(
+                              context, i.deger, '${i.deger} kopyalandı.'),
                         ),
                       ),
                   ],

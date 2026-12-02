@@ -8,6 +8,15 @@ import '../models/mekan.dart';
 /// Kaydedilen bir yer; bilgisiyle birlikte saklanır, internetsiz de açılır.
 typedef Favori = ({String il, String kategori, Mekan mekan});
 
+Map<String, dynamic> favoriJson(Favori f) =>
+    {'il': f.il, 'k': f.kategori, 'm': f.mekan.toJson()};
+
+Favori favoriCoz(Map<String, dynamic> j) => (
+      il: j['il'] as String,
+      kategori: j['k'] as String,
+      mekan: Mekan.fromJson(j['m'] as Map<String, dynamic>),
+    );
+
 /// Favori yerler. Yalnızca bu cihazda saklanır.
 class FavoriServisi {
   FavoriServisi._();
@@ -20,12 +29,7 @@ class FavoriServisi {
     final sonuc = <Favori>[];
     for (final s in prefs.getStringList(_anahtar) ?? const <String>[]) {
       try {
-        final j = jsonDecode(s) as Map<String, dynamic>;
-        sonuc.add((
-          il: j['il'] as String,
-          kategori: j['k'] as String,
-          mekan: Mekan.fromJson(j['m'] as Map<String, dynamic>),
-        ));
+        sonuc.add(favoriCoz(jsonDecode(s) as Map<String, dynamic>));
       } catch (_) {
         // Okunamayan kayıt atlanır.
       }
@@ -43,8 +47,7 @@ class FavoriServisi {
         : [f, ...liste.value];
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_anahtar, [
-      for (final x in liste.value)
-        jsonEncode({'il': x.il, 'k': x.kategori, 'm': x.mekan.toJson()}),
+      for (final x in liste.value) jsonEncode(favoriJson(x)),
     ]);
     return !vardi;
   }

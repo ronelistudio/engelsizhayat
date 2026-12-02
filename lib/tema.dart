@@ -55,7 +55,8 @@ ThemeData acikTema({bool altiCiziliBaglantilar = false}) {
 
     chipTheme: ChipThemeData(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      labelStyle: const TextStyle(
+          fontFamily: _font, fontSize: 13, fontWeight: FontWeight.w600),
       selectedColor: birincil,
       checkmarkColor: Colors.white,
     ),
@@ -70,92 +71,22 @@ ThemeData acikTema({bool altiCiziliBaglantilar = false}) {
   );
 }
 
-/// Yüksek kontrast modu: siyah zemin, beyaz metin, canlı sarı vurgu.
-/// WCAG AAA'ya yakın kontrast sağlar.
-ThemeData yuksekKontrastTema({bool altiCiziliBaglantilar = false}) {
-  const zemin = Color(0xFF000000);
-  const yuzey = Color(0xFF121212);
-  const metin = Colors.white;
-  const vurgu = Color(0xFFFFEB3B); // canlı sarı
-
-  return ThemeData(
-    useMaterial3: true,
-    fontFamily: _font,
-    materialTapTargetSize: MaterialTapTargetSize.padded,
-    colorScheme: const ColorScheme(
-      brightness: Brightness.dark,
-      primary: vurgu,
-      onPrimary: Colors.black,
-      secondary: vurgu,
-      onSecondary: Colors.black,
-      error: Color(0xFFFF6E40),
-      onError: Colors.black,
-      surface: yuzey,
-      onSurface: metin,
-    ),
-    scaffoldBackgroundColor: zemin,
-    canvasColor: zemin,
-    cardColor: yuzey,
-
-    textTheme: _metinDuzeni(metin),
-
-    focusColor: vurgu.withValues(alpha: 0.6),
-
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(88, 48),
-        backgroundColor: vurgu,
-        foregroundColor: Colors.black,
-        textStyle: _dugmeMetni(altiCiziliBaglantilar, false),
-      ),
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        minimumSize: const Size(88, 48),
-        backgroundColor: vurgu,
-        foregroundColor: Colors.black,
-        textStyle: _dugmeMetni(altiCiziliBaglantilar, false),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(88, 48),
-        foregroundColor: vurgu,
-        side: const BorderSide(color: vurgu, width: 2),
-        textStyle: _dugmeMetni(altiCiziliBaglantilar, false),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        minimumSize: const Size(88, 48),
-        foregroundColor: vurgu,
-        textStyle: _dugmeMetni(altiCiziliBaglantilar, true),
-      ),
-    ),
-
-    inputDecorationTheme: _girdiDuzeni(vurgu, vurgu, metin),
-
-    chipTheme: const ChipThemeData(
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      labelStyle: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: metin,
-      ),
-      selectedColor: vurgu,
-      checkmarkColor: Colors.black,
-      side: BorderSide(color: metin, width: 1.5),
-    ),
-
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.black,
-      foregroundColor: Colors.white,
-      centerTitle: false,
-    ),
-
-    dividerColor: Colors.white54,
-  );
-}
+/// Yüksek kontrast süzgeci. Her rengin tonunu koruyup parlaklığını tersine
+/// çevirir: beyaz zemin siyah, koyu yazı beyaz, koyu mavi açık mavi olur.
+/// Renkler sayfalarda tek tek verildiği için tema yerine bütün ekrana uygulanır.
+final List<double> yuksekKontrastMatrisi = () {
+  const kazanc = 1.15; // açık renkleri biraz daha parlatır
+  const parlaklik = [0.2126, 0.7152, 0.0722];
+  return [
+    for (var satir = 0; satir < 3; satir++) ...[
+      for (var sutun = 0; sutun < 3; sutun++)
+        kazanc * ((satir == sutun ? 1 : 0) - 2 * parlaklik[sutun]),
+      0.0,
+      kazanc * 255,
+    ],
+    0.0, 0.0, 0.0, 1.0, 0.0,
+  ];
+}();
 
 /// Disleksi dostu: 1.6 satır aralığı ve ferah harf aralığı.
 TextTheme _metinDuzeni(Color renk) {
@@ -188,6 +119,7 @@ TextTheme _metinDuzeni(Color renk) {
 }
 
 TextStyle _dugmeMetni(bool altiCizili, bool yaziDugmesi) => TextStyle(
+      fontFamily: _font,
       fontSize: 16,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.15,

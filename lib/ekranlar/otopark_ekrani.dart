@@ -64,7 +64,9 @@ class _OtoparkEkraniState extends State<OtoparkEkrani> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 860),
-          child: Column(
+          // Büyük yazıda üst bölüm de listeyle birlikte kayar
+          child: ListView(
+        padding: const EdgeInsets.only(bottom: 100),
         children: [
           // Arama kutusu
           Padding(
@@ -95,11 +97,10 @@ class _OtoparkEkraniState extends State<OtoparkEkrani> {
           ),
 
           // Filtre çipleri
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
               children: [
                 _filtreCipi('Tümü', _Filtre.tumu, Icons.apps),
                 _filtreCipi('5 km içinde', _Filtre.yakin, Icons.near_me),
@@ -150,16 +151,13 @@ class _OtoparkEkraniState extends State<OtoparkEkrani> {
           ),
 
           // Liste
-          Expanded(
-            child: liste.isEmpty
-                ? _bosListe()
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    itemCount: liste.length,
-                    itemBuilder: (context, index) =>
-                        _ParkKarti(park: liste[index]),
-                  ),
-          ),
+          const SizedBox(height: 8),
+          if (liste.isEmpty) _bosListe(),
+          for (final p in liste)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _ParkKarti(park: p),
+            ),
           ],
           ),
         ),
@@ -283,22 +281,22 @@ class _ParkKarti extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        _etiket(
+                        etiket(
                           Icons.near_me,
                           '${park.mesafeKm.toStringAsFixed(1)} km',
                           Colors.blueGrey,
                         ),
-                        _etiket(
+                        etiket(
                           bosVar ? Icons.event_available : Icons.event_busy,
                           bosVar ? '${park.bosYer} boş yer' : 'Dolu',
                           bosVar ? Colors.green.shade800 : Colors.red.shade800,
                         ),
-                        _etiket(
+                        etiket(
                           Icons.sell_outlined,
                           park.ucret,
                           Colors.teal.shade800,
                         ),
-                        _etiket(
+                        etiket(
                           Icons.star,
                           park.puan.toStringAsFixed(1),
                           Colors.amber.shade900,
@@ -312,31 +310,6 @@ class _ParkKarti extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _etiket(IconData ikon, String metin, Color renk) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: renk.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(ikon, size: 12, color: renk),
-          const SizedBox(width: 3),
-          Text(
-            metin,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: renk,
-            ),
-          ),
-        ],
       ),
     );
   }

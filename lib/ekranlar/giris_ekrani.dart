@@ -326,18 +326,25 @@ class _GirisEkraniState extends State<GirisEkrani> {
                                 },
                               ),
                               const SizedBox(height: 6),
-                              Row(
+                              // Büyük yazıda iki satıra bölünür
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Checkbox(
-                                    value: _beniHatirla,
-                                    activeColor: const Color(0xFF00695C),
-                                    onChanged: (v) => setState(
-                                        () => _beniHatirla = v ?? true),
-                                  ),
-                                  const Expanded(
-                                    child: Text('Beni hatırla',
-                                        style:
-                                            TextStyle(fontSize: 13)),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Checkbox(
+                                        value: _beniHatirla,
+                                        activeColor: const Color(0xFF00695C),
+                                        onChanged: (v) => setState(
+                                            () => _beniHatirla = v ?? true),
+                                      ),
+                                      const Flexible(
+                                        child: Text('Beni hatırla',
+                                            style: TextStyle(fontSize: 13)),
+                                      ),
+                                    ],
                                   ),
                                   TextButton(
                                     onPressed: () => _yakinda(
@@ -391,14 +398,18 @@ class _GirisEkraniState extends State<GirisEkrani> {
                               Row(
                                 children: [
                                   const Expanded(child: Divider()),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 10),
-                                    child: Text(
-                                      'veya devam edin',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: Colors.grey.shade800,
+                                  Flexible(
+                                    flex: 4,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10),
+                                      child: Text(
+                                        'veya devam edin',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: Colors.grey.shade800,
+                                        ),
                                       ),
                                     ),
                                   ),

@@ -1,7 +1,5 @@
-import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/kategoriler.dart';
 import '../data/sehirler.dart';
@@ -9,8 +7,11 @@ import '../data/turkce.dart';
 import '../models/mekan.dart';
 import '../servisler/favori_servisi.dart';
 import '../servisler/konum_servisi.dart';
+import '../servisler/not_servisi.dart';
 import '../servisler/sehir_servisi.dart';
 import 'harita_ekrani.dart';
+import 'not_penceresi.dart';
+import 'ortak.dart';
 import 'sehir_secici.dart';
 
 /// Bir hizmet kategorisinin, seçili şehirdeki yerlerini listeler:
@@ -51,13 +52,7 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
       final k = await konumAl();
       if (mounted) setState(() => _konum = k);
     } on KonumHatasi catch (h) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(h.mesaj),
-        ));
+      if (mounted) bildir(context, h.mesaj);
     } finally {
       if (mounted) setState(() => _konumAliniyor = false);
     }
@@ -67,11 +62,7 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
     final q = aramaMetni(_arama);
     final liste = tumu.where((m) {
       if (_tur != null && m.tur != _tur) return false;
-      if (_yalnizErisilebilir &&
-          m.erisim != Erisim.uygun &&
-          m.erisim != Erisim.kismen) {
-        return false;
-      }
+      if (_yalnizErisilebilir && !m.erisilebilir) return false;
       return q.isEmpty || m.arama.contains(q);
     }).toList();
     final konum = _konum;
@@ -149,11 +140,10 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
                 child: Column(
                   children: [
                     _aramaKutusu(),
-                    SizedBox(
-                      height: 44,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
                         children: [
                           _cip(
                             'Erişilebilir',
@@ -384,7 +374,7 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
           metin: 'Erişilebilir'
         ),
       Erisim.kismen => (
-          renk: const Color(0xFFEF6C00),
+          renk: const Color(0xFFB34700),
           ikon: Icons.accessible_forward,
           metin: 'Kısmen erişilebilir'
         ),
@@ -476,6 +466,9 @@ class MekanKarti extends StatelessWidget {
                         if (mekan.engelliTuvaleti == true)
                           etiket(Icons.wc, 'Engelli tuvaleti',
                               Colors.teal.shade800),
+                        if (NotServisi.bul(mekan.id) != null)
+                          etiket(Icons.edit_note, 'Notunuz var',
+                              const Color(0xFF4527A0)),
                       ],
                     ),
                   ],
@@ -545,17 +538,16 @@ class MekanDetayEkrani extends StatelessWidget {
     required this.il,
   });
 
-  Future<void> _ac(BuildContext context, Uri uri) async {
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text('Bağlantı açılamadı.'),
-        ),
-      );
-    }
-  }
+  /// Sesli okuma ve paylaşma için yerin bilgileri.
+  String get _metin => [
+        mekan.ad,
+        mekan.tur,
+        erisimBilgisi(mekan.erisim).metin,
+        if (mekan.ozellikler.isNotEmpty) mekan.ozellikler.join(', '),
+        if (mekan.adres.isNotEmpty) 'Adres: ${mekan.adres}',
+        if (mekan.saatTr != null) 'Çalışma saatleri: ${mekan.saatTr}',
+        if (mekan.telefon != null) 'Telefon: ${mekan.telefon}',
+      ].join('.\n');
 
   @override
   Widget build(BuildContext context) {
@@ -571,6 +563,14 @@ class MekanDetayEkrani extends StatelessWidget {
         backgroundColor: renk,
         foregroundColor: Colors.white,
         actions: [
+          SesDugmesi(_metin, renk: Colors.white),
+          Builder(
+            builder: (c) => IconButton(
+              tooltip: 'Paylaş',
+              icon: const Icon(Icons.share),
+              onPressed: () => paylas(c, '$_metin\n$harita'),
+            ),
+          ),
           ValueListenableBuilder<List<Favori>>(
             valueListenable: FavoriServisi.liste,
             builder: (context, _, _) {
@@ -582,14 +582,11 @@ class MekanDetayEkrani extends StatelessWidget {
                   final eklendi = await FavoriServisi.degistir(
                       (il: il, kategori: kategori.kod, mekan: mekan));
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(SnackBar(
-                      behavior: SnackBarBehavior.floating,
-                      content: Text(eklendi
+                  bildir(
+                      context,
+                      eklendi
                           ? 'Favorilerinize eklendi. Profil sekmesinden ulaşabilirsiniz.'
-                          : 'Favorilerinizden çıkarıldı.'),
-                    ));
+                          : 'Favorilerinizden çıkarıldı.');
                 },
               );
             },
@@ -663,21 +660,12 @@ class MekanDetayEkrani extends StatelessWidget {
                         leading: Icon(Icons.phone_outlined, color: renk),
                         title: const Text('Telefon'),
                         subtitle: Text(mekan.telefon!),
-                        onTap: () => _ac(context,
-                            Uri.parse('tel:${mekan.telefon!.replaceAll(' ', '')}')),
+                        onTap: () => baglantiAc(context, telefonUri(mekan.telefon!)),
                         trailing: IconButton(
                           tooltip: 'Numarayı kopyala',
                           icon: const Icon(Icons.copy),
-                          onPressed: () {
-                            Clipboard.setData(
-                                ClipboardData(text: mekan.telefon!));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                content: Text('Numara kopyalandı.'),
-                              ),
-                            );
-                          },
+                          onPressed: () => kopyala(
+                              context, mekan.telefon!, 'Numara kopyalandı.'),
                         ),
                       ),
                     if (mekan.web != null)
@@ -688,18 +676,23 @@ class MekanDetayEkrani extends StatelessWidget {
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         onTap: () {
                           final w = mekan.web!;
-                          _ac(context,
+                          baglantiAc(context,
                               Uri.parse(w.startsWith('http') ? w : 'https://$w'));
                         },
                       ),
                   ],
                 ),
               ),
+              const SizedBox(height: 10),
+              NotKarti(
+                yer: (il: il, kategori: kategori.kod, mekan: mekan),
+                renk: renk,
+              ),
               const SizedBox(height: 12),
               SizedBox(
                 height: 52,
                 child: FilledButton.icon(
-                  onPressed: () => _ac(context, harita),
+                  onPressed: () => baglantiAc(context, harita),
                   style: FilledButton.styleFrom(backgroundColor: renk),
                   icon: const Icon(Icons.map_outlined),
                   label: const Text('Haritada aç ve yol tarifi al'),

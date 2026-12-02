@@ -289,8 +289,8 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                           child: Icon(Icons.favorite_border,
                               color: Color(0xFF00695C)),
                         ),
-                        title: const Text('Favorilerim'),
-                        subtitle: const Text('Kaydettiğiniz yerler'),
+                        title: const Text('Favorilerim ve notlarım'),
+                        subtitle: const Text('Kaydettiğiniz ve not yazdığınız yerler'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(

@@ -6,26 +6,47 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'ekranlar/giris_ekrani.dart';
 import 'erisilebilirlik/erisilebilirlik.dart';
 import 'erisilebilirlik/erisilebilirlik_araci.dart';
+import 'servisler/acil_servisi.dart';
 import 'servisler/favori_servisi.dart';
+import 'servisler/kart_servisi.dart';
+import 'servisler/not_servisi.dart';
 import 'servisler/sehir_servisi.dart';
+import 'servisler/ses_servisi.dart';
 import 'tema.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SehirServisi.yukle();
   await FavoriServisi.yukle();
-  runApp(const EngelsizYasamApp());
+  await NotServisi.yukle();
+  await AcilServisi.yukle();
+  await KartServisi.yukle();
+  final ayarlar = ErisilebilirlikAyarlari();
+  await ayarlar.yukle();
+  runApp(EngelsizYasamApp(ayarlar: ayarlar));
+}
+
+/// Sayfadan çıkınca sesli okumayı susturur.
+class _SesGozcusu extends NavigatorObserver {
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      SesServisi.dur();
 }
 
 class EngelsizYasamApp extends StatefulWidget {
-  const EngelsizYasamApp({super.key});
+  final ErisilebilirlikAyarlari? ayarlar;
+
+  const EngelsizYasamApp({super.key, this.ayarlar});
 
   @override
   State<EngelsizYasamApp> createState() => _EngelsizYasamAppState();
 }
 
 class _EngelsizYasamAppState extends State<EngelsizYasamApp> {
-  final ErisilebilirlikAyarlari _ayar = ErisilebilirlikAyarlari();
+  final _sesGozcusu = _SesGozcusu();
+  final _aracAnahtari = GlobalKey();
+  late final ErisilebilirlikAyarlari _ayar =
+      widget.ayarlar ?? ErisilebilirlikAyarlari();
 
   @override
   void initState() {
@@ -41,9 +62,8 @@ class _EngelsizYasamAppState extends State<EngelsizYasamApp> {
 
   @override
   Widget build(BuildContext context) {
-    final tema = _ayar.yuksekKontrast
-        ? yuksekKontrastTema(altiCiziliBaglantilar: _ayar.altiCiziliBaglantilar)
-        : acikTema(altiCiziliBaglantilar: _ayar.altiCiziliBaglantilar);
+    final tema =
+        acikTema(altiCiziliBaglantilar: _ayar.altiCiziliBaglantilar);
 
     return ErisilebilirlikKapsam(
       ayarlar: _ayar,
@@ -58,12 +78,15 @@ class _EngelsizYasamAppState extends State<EngelsizYasamApp> {
           GlobalCupertinoLocalizations.delegate,
         ],
         theme: tema,
-        // Erişilebilirlik katmanı: yazı ölçeği + gri tonlama + araç çubuğu
+        // Erişilebilirlik katmanı: yazı ölçeği + gri tonlama + yüksek kontrast + araç çubuğu
         builder: (context, child) {
           final mq = MediaQuery.of(context);
           Widget sayfa = MediaQuery(
             data: mq.copyWith(
-              textScaler: TextScaler.linear(_ayar.fontOlcegi),
+              // Telefonun yazı boyutu ile buradaki ayar birlikte uygulanır.
+              textScaler: TextScaler.linear(
+                  (mq.textScaler.scale(16) / 16 * _ayar.fontOlcegi)
+                      .clamp(0.85, 2.0)),
             ),
             child: child ?? const SizedBox(),
           );
@@ -73,13 +96,20 @@ class _EngelsizYasamAppState extends State<EngelsizYasamApp> {
               child: sayfa,
             );
           }
-          return Stack(
+          final ekran = Stack(
             children: [
               sayfa,
-              const ErisilebilirlikAraci(),
+              ErisilebilirlikAraci(key: _aracAnahtari),
             ],
           );
+          return _ayar.yuksekKontrast
+              ? ColorFiltered(
+                  colorFilter: ColorFilter.matrix(yuksekKontrastMatrisi),
+                  child: ekran,
+                )
+              : ekran;
         },
+        navigatorObservers: [_sesGozcusu],
         home: const GirisEkrani(),
       ),
     );
