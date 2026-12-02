@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'favoriler_ekrani.dart';
 import 'giris_ekrani.dart';
 import 'rezervasyonlarim_ekrani.dart';
 import 'sehir_secici.dart';
@@ -282,6 +283,21 @@ class _ProfilEkraniState extends State<ProfilEkrani> {
                   ),
                   child: Column(
                     children: [
+                      ListTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFE0F2F1),
+                          child: Icon(Icons.favorite_border,
+                              color: Color(0xFF00695C)),
+                        ),
+                        title: const Text('Favorilerim'),
+                        subtitle: const Text('Kaydettiğiniz yerler'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const FavorilerEkrani(),
+                          ),
+                        ),
+                      ),
                       ListTile(
                         leading: const CircleAvatar(
                           backgroundColor: Color(0xFFE0F2F1),

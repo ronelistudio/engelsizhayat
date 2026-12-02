@@ -34,8 +34,22 @@ class YardimEkrani extends StatelessWidget {
     (
       soru: 'Yerlerin bilgileri nereden geliyor?',
       cevap: 'Hastane, istasyon, müze gibi yerlerin bilgileri '
-          'OpenStreetMap\'ten alınır. Bu bilgiler gönüllülerce girildiği için '
-          'eksik veya eski olabilir; gitmeden önce doğrulamanızı öneririz.',
+          'OpenStreetMap ve Overture Maps açık verilerinden alınır. Bilgiler '
+          'eksik veya eski olabilir. "Erişim bilgisi yok" yazan yerlere '
+          'gitmeden önce arayıp sormanızı öneririz.',
+    ),
+    (
+      soru: 'Favorilerim ve konumum kimseyle paylaşılıyor mu?',
+      cevap: 'Hayır. Favorileriniz yalnızca bu cihazda saklanır. Konumunuz '
+          'yalnızca "Yakınımdakiler"e dokunduğunuzda, yerleri uzaklığa göre '
+          'sıralamak için kullanılır ve kaydedilmez. Haritayı açtığınızda '
+          'baktığınız bölgenin görüntüleri OpenStreetMap sunucularından iner.',
+    ),
+    (
+      soru: 'Uygulama internetsiz çalışır mı?',
+      cevap: 'Telefonda, bir kez açtığınız şehrin yerleri cihazınıza iner ve '
+          'sonra internetsiz de görüntülenir. Yeni bir şehir seçerken ve '
+          'haritayı kullanırken internet gerekir.',
     ),
     (
       soru: 'Engelli Araç Kartı bilgilerim nerede saklanıyor?',

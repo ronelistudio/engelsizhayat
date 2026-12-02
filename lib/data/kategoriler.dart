@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Şehir verilerindeki hizmet kategorileri. [kod], `assets/veri/<il>.json`
+/// Şehir verilerindeki hizmet kategorileri. [kod], `web/veri/<il>.json`
 /// içindeki anahtarla aynıdır.
 class Kategori {
   final String kod;
@@ -50,7 +50,7 @@ const kategoriler = [
   Kategori(
     kod: 'yeme',
     baslik: 'Yeme & İçme',
-    aciklama: 'Tekerlekli sandalyeyle girilebilen restoran ve kafeler',
+    aciklama: 'Restoran, kafe ve pastaneler; erişilebilir olanlar üstte',
     ikon: Icons.restaurant_outlined,
     renk: Color(0xFFC62828),
   ),
@@ -64,7 +64,7 @@ const kategoriler = [
   Kategori(
     kod: 'konaklama',
     baslik: 'Konaklama',
-    aciklama: 'Oteller ve erişilebilirlik bilgileri',
+    aciklama: 'Otel, pansiyon ve misafirhaneler',
     ikon: Icons.hotel_outlined,
     renk: Color(0xFF4E342E),
   ),
@@ -78,7 +78,7 @@ const kategoriler = [
   Kategori(
     kod: 'park',
     baslik: 'Park & Doğa',
-    aciklama: 'Erişilebilir parklar ve yürüyüş alanları',
+    aciklama: 'Parklar, millî parklar ve mesire alanları',
     ikon: Icons.park_outlined,
     renk: Color(0xFF2E7D32),
   ),

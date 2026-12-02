@@ -1,5 +1,6 @@
 // OpenStreetMap'ten (Overpass API) 81 il için erişilebilirlik odaklı yer
-// verilerini çeker ve assets/veri/<plaka>.json dosyalarına yazar.
+// verilerini çeker ve tool/osm_ham/<plaka>.json dosyalarına yazar.
+// Uygulamadaki web/veri dosyalarını tool/overture_birlestir.mjs üretir.
 //
 // Kullanım:  node tool/osm_veri_cek.mjs            (eksik illeri çeker)
 //            node tool/osm_veri_cek.mjs 34 06      (yalnızca bu illeri yeniden çeker)
@@ -12,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const KOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CIKTI = path.join(KOK, 'assets', 'veri');
+const CIKTI = path.join(KOK, 'tool', 'osm_ham');
 const SUNUCULAR = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',

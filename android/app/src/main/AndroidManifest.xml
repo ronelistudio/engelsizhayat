@@ -1,4 +1,9 @@
 ﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- İl verilerini ve harita görüntülerini indirmek için -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- "Yakınımdakiler" özelliği için; yalnızca kullanıcı isteyince sorulur -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:label="Engelsiz Yaşam"
         android:name="${applicationName}"

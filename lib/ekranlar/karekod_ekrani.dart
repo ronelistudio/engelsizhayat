@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../data/kategoriler.dart';
 import '../data/ornek_veriler.dart';
+import '../models/mekan.dart';
 import '../servisler/sehir_servisi.dart';
 import 'mekan_liste_ekrani.dart';
 import 'otopark_detay_ekrani.dart';
@@ -45,12 +46,15 @@ class _KarekodEkraniState extends State<KarekodEkrani> {
     for (final p in ornekParkYerleri) {
       if (p.id == id) hedef = OtoparkDetayEkrani(parkYeri: p);
     }
-    // Seçili şehrin yerleri (OpenStreetMap kimliği, ör. n123456)
-    final veri = await SehirServisi.veri(SehirServisi.secili.value);
+    // Seçili şehrin yerleri (kayıt kimliği, ör. n123456)
+    final il = SehirServisi.secili.value;
+    final veri = await SehirServisi.veri(il)
+        .catchError((Object _) => <String, List<Mekan>>{});
     for (final e in veri.entries) {
       for (final m in e.value) {
         if (m.id == id) {
-          hedef = MekanDetayEkrani(mekan: m, kategori: kategori(e.key));
+          hedef = MekanDetayEkrani(
+              mekan: m, kategori: kategori(e.key), il: il);
         }
       }
     }

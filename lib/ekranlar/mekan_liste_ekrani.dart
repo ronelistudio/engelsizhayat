@@ -1,11 +1,16 @@
 import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/kategoriler.dart';
 import '../data/sehirler.dart';
+import '../data/turkce.dart';
 import '../models/mekan.dart';
+import '../servisler/favori_servisi.dart';
+import '../servisler/konum_servisi.dart';
 import '../servisler/sehir_servisi.dart';
+import 'harita_ekrani.dart';
 import 'sehir_secici.dart';
 
 /// Bir hizmet kategorisinin, seçili şehirdeki yerlerini listeler:
@@ -24,6 +29,8 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
   String _arama = '';
   String? _tur; // null = Tümü
   bool _yalnizErisilebilir = false;
+  LatLng? _konum; // null = yakınlığa göre sıralama kapalı
+  bool _konumAliniyor = false;
 
   Kategori get _k => widget.kategori;
 
@@ -33,25 +40,51 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
     super.dispose();
   }
 
+  Future<void> _yakinimdakiler() async {
+    if (_konumAliniyor) return;
+    if (_konum != null) {
+      setState(() => _konum = null);
+      return;
+    }
+    setState(() => _konumAliniyor = true);
+    try {
+      final k = await konumAl();
+      if (mounted) setState(() => _konum = k);
+    } on KonumHatasi catch (h) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(h.mesaj),
+        ));
+    } finally {
+      if (mounted) setState(() => _konumAliniyor = false);
+    }
+  }
+
   List<Mekan> _filtrele(List<Mekan> tumu) {
-    final q = _arama.toLowerCase();
-    return tumu.where((m) {
+    final q = aramaMetni(_arama);
+    final liste = tumu.where((m) {
       if (_tur != null && m.tur != _tur) return false;
       if (_yalnizErisilebilir &&
           m.erisim != Erisim.uygun &&
           m.erisim != Erisim.kismen) {
         return false;
       }
-      if (q.isEmpty) return true;
-      return m.ad.toLowerCase().contains(q) ||
-          m.adres.toLowerCase().contains(q) ||
-          (m.ilce?.toLowerCase().contains(q) ?? false);
-    }).toList()
-      // Erişilebilir yerler üstte, sonra ada göre (veri dosyası ada göre sıralı)
-      ..sort((a, b) {
-        final f = _sira(a.erisim).compareTo(_sira(b.erisim));
-        return f != 0 ? f : a.ad.compareTo(b.ad);
-      });
+      return q.isEmpty || m.arama.contains(q);
+    }).toList();
+    final konum = _konum;
+    if (konum != null) {
+      final uzaklik = {
+        for (final m in liste) m: uzaklikMetre(konum, m.lat, m.lon),
+      };
+      return liste..sort((a, b) => uzaklik[a]!.compareTo(uzaklik[b]!));
+    }
+    // Erişilebilir yerler üstte; her grupta dosyadaki alfabetik sıra korunur.
+    return [
+      for (var s = 0; s < 4; s++) ...liste.where((m) => _sira(m.erisim) == s),
+    ];
   }
 
   static int _sira(Erisim e) => switch (e) {
@@ -94,8 +127,18 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
           future: SehirServisi.veri(il),
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text('${sehirAdi(il)} bilgileri yükleniyor...'),
+                  ],
+                ),
+              );
             }
+            if (snap.hasError) return _indirilemedi(il);
             final tumu = snap.data?[_k.kod] ?? const <Mekan>[];
             if (tumu.isEmpty) return _bos(il);
             final turler = tumu.map((m) => m.tur).toSet().toList()..sort();
@@ -119,6 +162,14 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
                                 _yalnizErisilebilir = !_yalnizErisilebilir),
                             ikon: Icons.accessible,
                           ),
+                          _cip(
+                            _konumAliniyor
+                                ? 'Konum alınıyor...'
+                                : 'Yakınımdakiler',
+                            _konum != null,
+                            _yakinimdakiler,
+                            ikon: Icons.near_me,
+                          ),
                           _cip('Tümü', _tur == null,
                               () => setState(() => _tur = null)),
                           if (turler.length > 1)
@@ -128,15 +179,38 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
                         ],
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                        child: Text(
-                          '${liste.length} yer listelendi',
-                          style: TextStyle(
-                              color: Colors.grey.shade800, fontSize: 12.5),
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _konum == null
+                                  ? '${sayiMetni(liste.length)} yer listelendi'
+                                  : '${sayiMetni(liste.length)} yer, en yakından uzağa',
+                              style: TextStyle(
+                                  color: Colors.grey.shade800, fontSize: 12.5),
+                            ),
+                          ),
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                                foregroundColor: _k.renk),
+                            onPressed: liste.isEmpty
+                                ? null
+                                : () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => HaritaEkrani(
+                                          kategori: _k,
+                                          il: il,
+                                          mekanlar: liste,
+                                          konum: _konum,
+                                        ),
+                                      ),
+                                    ),
+                            icon: const Icon(Icons.map_outlined),
+                            label: const Text('Haritada gör'),
+                          ),
+                        ],
                       ),
                     ),
                     Expanded(
@@ -148,14 +222,19 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
                               itemCount: liste.length + 1,
                               itemBuilder: (context, i) => i == liste.length
                                   ? const _Kaynak()
-                                  : _MekanKarti(
+                                  : MekanKarti(
                                       mekan: liste[i],
                                       kategori: _k,
+                                      ekBilgi: _konum == null
+                                          ? null
+                                          : uzaklikMetni(uzaklikMetre(_konum!,
+                                              liste[i].lat, liste[i].lon)),
                                       onTap: () => Navigator.of(context).push(
                                         MaterialPageRoute(
                                           builder: (_) => MekanDetayEkrani(
                                             mekan: liste[i],
                                             kategori: _k,
+                                            il: il,
                                           ),
                                         ),
                                       ),
@@ -240,6 +319,35 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
         ),
       );
 
+  Widget _indirilemedi(String il) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.cloud_off, size: 64, color: _k.renk),
+              const SizedBox(height: 12),
+              Text(
+                '${sehirAdi(il)} bilgileri indirilemedi',
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 6),
+              const Text('İnternet bağlantınızı kontrol edip yeniden deneyin.',
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => setState(() {}),
+                style: FilledButton.styleFrom(backgroundColor: _k.renk),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Yeniden dene'),
+              ),
+            ],
+          ),
+        ),
+      );
+
   Widget _bos(String il) => Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -292,14 +400,20 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
         ),
     };
 
-class _MekanKarti extends StatelessWidget {
+/// Listelerde bir yeri gösteren kart.
+class MekanKarti extends StatelessWidget {
   final Mekan mekan;
   final Kategori kategori;
+
+  /// Uzaklık veya şehir gibi ek bilgi.
+  final String? ekBilgi;
   final VoidCallback onTap;
 
-  const _MekanKarti({
+  const MekanKarti({
+    super.key,
     required this.mekan,
     required this.kategori,
+    this.ekBilgi,
     required this.onTap,
   });
 
@@ -353,6 +467,9 @@ class _MekanKarti extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
+                        if (ekBilgi != null)
+                          etiket(Icons.place, ekBilgi!,
+                              const Color(0xFF1565C0)),
                         etiket(Icons.category_outlined, mekan.tur,
                             kategori.renk),
                         etiket(e.ikon, e.metin, e.renk),
@@ -406,8 +523,9 @@ class _Kaynak extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Text(
-          'Veriler: © OpenStreetMap katkıda bulunanlar (ODbL). '
-          'Bilgiler gönüllülerce girilir; gitmeden önce doğrulamanız önerilir.',
+          'Veriler: © OpenStreetMap katkıda bulunanlar (ODbL), '
+          'Overture Maps Foundation. '
+          'Bilgiler hatalı veya eski olabilir; gitmeden önce doğrulamanız önerilir.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 11, color: Colors.grey.shade800),
         ),
@@ -418,11 +536,13 @@ class _Kaynak extends StatelessWidget {
 class MekanDetayEkrani extends StatelessWidget {
   final Mekan mekan;
   final Kategori kategori;
+  final String il; // plaka kodu
 
   const MekanDetayEkrani({
     super.key,
     required this.mekan,
     required this.kategori,
+    required this.il,
   });
 
   Future<void> _ac(BuildContext context, Uri uri) async {
@@ -450,6 +570,31 @@ class MekanDetayEkrani extends StatelessWidget {
         title: Text(mekan.tur),
         backgroundColor: renk,
         foregroundColor: Colors.white,
+        actions: [
+          ValueListenableBuilder<List<Favori>>(
+            valueListenable: FavoriServisi.liste,
+            builder: (context, _, _) {
+              final favori = FavoriServisi.varMi(mekan.id);
+              return IconButton(
+                tooltip: favori ? 'Favorilerden çıkar' : 'Favorilere ekle',
+                icon: Icon(favori ? Icons.favorite : Icons.favorite_border),
+                onPressed: () async {
+                  final eklendi = await FavoriServisi.degistir(
+                      (il: il, kategori: kategori.kod, mekan: mekan));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text(eklendi
+                          ? 'Favorilerinize eklendi. Profil sekmesinden ulaşabilirsiniz.'
+                          : 'Favorilerinizden çıkarıldı.'),
+                    ));
+                },
+              );
+            },
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(

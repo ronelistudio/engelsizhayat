@@ -42,6 +42,11 @@ dependencies:
   cupertino_icons: ^1.0.8
   mobile_scanner: ^7.5.0
   url_launcher: ^6.3.3
+  http: ^1.6.0
+  path_provider: ^2.1.6
+  geolocator: ^14.1.2
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:
@@ -68,7 +73,6 @@ flutter:
   assets:
     - assets/fonts/
     # 81 il için OpenStreetMap verileri (tool/osm_veri_cek.mjs ile üretilir)
-    - assets/veri/
 
   # Atkinson Hyperlegible - düşük görme ve okuma güçlükleri için
   # tasarlanmış, okunabilirliği yüksek açık kaynak font (OFL lisansı).

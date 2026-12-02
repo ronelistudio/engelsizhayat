@@ -183,13 +183,15 @@ class MenuEkrani extends StatelessWidget {
 
           // Bölüm kartları
           LayoutBuilder(
-            builder: (context, constraints) => GridView.count(
+            builder: (context, constraints) => GridView(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: constraints.maxWidth >= 760 ? 4 : 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: constraints.maxWidth >= 760 ? 0.78 : 0.92,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: constraints.maxWidth >= 760 ? 4 : 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                mainAxisExtent: _kartYuksekligi(context),
+              ),
               children: [
               for (final bolum in bolumler)
                 _BolumKartWidget(
@@ -261,6 +263,13 @@ class _BolumKarti {
   });
 }
 
+/// Büyütülmüş yazı da sığsın diye kart yüksekliği yazı ölçeğine göre hesaplanır.
+double _kartYuksekligi(BuildContext context) {
+  final olcek = MediaQuery.textScalerOf(context).scale(100) / 100;
+  final baslikSatiri = olcek > 1.2 ? 3 : 2;
+  return 112 + olcek * (25 * baslikSatiri + 54);
+}
+
 class _BolumKartWidget extends StatelessWidget {
   final _BolumKarti kart;
   final VoidCallback onTik;
@@ -293,18 +302,22 @@ class _BolumKartWidget extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     kart.baslik,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    kart.aciklama,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        TextStyle(fontSize: 11.5, color: Colors.grey.shade800),
+                  Flexible(
+                    child: Text(
+                      kart.aciklama,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 11.5, color: Colors.grey.shade800),
+                    ),
                   ),
                 ],
               ),

@@ -1,5 +1,5 @@
 /// Türkiye'nin 81 ili (plaka kodu ve adı). Veri dosyaları
-/// `assets/veri/<plaka>.json` adıyla saklanır.
+/// `web/veri/<plaka>.json` adıyla saklanır.
 const List<({String kod, String ad})> sehirler = [
   (kod: '01', ad: 'Adana'),
   (kod: '02', ad: 'Adıyaman'),

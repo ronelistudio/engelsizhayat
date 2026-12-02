@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/sehirler.dart';
+import '../data/turkce.dart';
 import '../servisler/sehir_servisi.dart';
 
 /// Seçili şehri gösteren, dokununca şehir seçtiren kart.
@@ -63,12 +64,12 @@ class _SehirListesiState extends State<_SehirListesi> {
 
   @override
   Widget build(BuildContext context) {
-    final q = _arama.toLowerCase();
+    final q = aramaMetni(_arama);
     final liste = sehirler
         .where((s) =>
-            q.isEmpty || s.ad.toLowerCase().contains(q) || s.kod == q)
+            q.isEmpty || aramaMetni(s.ad).contains(q) || s.kod == q)
         .toList()
-      ..sort((a, b) => a.ad.compareTo(b.ad));
+      ..sort((a, b) => aramaMetni(a.ad).compareTo(aramaMetni(b.ad)));
     final secili = SehirServisi.secili.value;
 
     return SizedBox(

@@ -1,8 +1,10 @@
+import '../data/turkce.dart';
+
 /// Tekerlekli sandalye ile erişim durumu (OpenStreetMap "wheelchair" etiketi).
 enum Erisim { uygun, kismen, uygunDegil, bilinmiyor }
 
 /// Bir hizmet bölümünde listelenen yer (hastane, istasyon, müze vb.).
-/// Veriler OpenStreetMap'ten alınır (bkz. tool/osm_veri_cek.mjs).
+/// Veriler OpenStreetMap ve Overture Maps'ten alınır (bkz. tool/VERI_KAYNAKLARI.md).
 class Mekan {
   final String id;
   final String ad;
@@ -18,7 +20,7 @@ class Mekan {
   final double lon;
   final List<String> ozellikler;
 
-  const Mekan({
+  Mekan({
     required this.id,
     required this.ad,
     required this.tur,
@@ -34,6 +36,9 @@ class Mekan {
     this.ozellikler = const [],
   });
 
+  /// Arama için sadeleştirilmiş ad, tür, adres ve ilçe.
+  late final String arama = aramaMetni('$ad $tur $adres ${ilce ?? ''}');
+
   /// OpenStreetMap saat biçimini (ör. "Mo-Sa 09:00-19:00") Türkçeleştirir.
   String? get saatTr {
     if (saat == null) return null;
@@ -48,6 +53,31 @@ class Mekan {
         .replaceAll(RegExp(r'\boff\b'), 'kapalı')
         .replaceAll(';', ' ·');
   }
+
+  Map<String, dynamic> toJson() => {
+        'i': id,
+        'a': ad,
+        't': tur,
+        if (adres.isNotEmpty) 'r': adres,
+        'c': ?ilce,
+        's': ?saat,
+        'p': ?telefon,
+        'w': ?web,
+        'e': ?switch (erisim) {
+          Erisim.uygun => 'y',
+          Erisim.kismen => 'l',
+          Erisim.uygunDegil => 'n',
+          Erisim.bilinmiyor => null,
+        },
+        'tw': ?switch (engelliTuvaleti) {
+          true => 'y',
+          false => 'n',
+          null => null,
+        },
+        'la': lat,
+        'lo': lon,
+        if (ozellikler.isNotEmpty) 'o': ozellikler,
+      };
 
   factory Mekan.fromJson(Map<String, dynamic> j) => Mekan(
         id: j['i'] as String,
