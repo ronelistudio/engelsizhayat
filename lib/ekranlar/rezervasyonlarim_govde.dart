@@ -198,8 +198,8 @@ class _RezervasyonlarimGovdeState extends State<RezervasyonlarimGovde> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Menüden Otopark bölümüne gidip engelli park yerleri için '
-              'rezervasyon yapabilirsiniz.',
+              'Otopark listesinin sonundaki "Rezervasyonu deneyin" kartından '
+              'deneme rezervasyonu yapabilirsiniz.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey.shade800),
             ),

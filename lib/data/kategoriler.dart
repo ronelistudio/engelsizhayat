@@ -20,6 +20,13 @@ class Kategori {
 
 const kategoriler = [
   Kategori(
+    kod: 'otopark',
+    baslik: 'Otopark',
+    aciklama: 'Açık, kapalı ve yol kenarı otoparklar; engelli yeri olanlar üstte',
+    ikon: Icons.local_parking,
+    renk: Color(0xFF00695C),
+  ),
+  Kategori(
     kod: 'saglik',
     baslik: 'Sağlık',
     aciklama: 'Hastane, sağlık merkezi, eczane ve fizik tedavi',
@@ -81,13 +88,6 @@ const kategoriler = [
     aciklama: 'Parklar, millî parklar ve mesire alanları',
     ikon: Icons.park_outlined,
     renk: Color(0xFF2E7D32),
-  ),
-  Kategori(
-    kod: 'otopark',
-    baslik: 'Engelli Park Yerleri',
-    aciklama: 'Haritada işaretli engelli park alanları',
-    ikon: Icons.local_parking,
-    renk: Color(0xFF00695C),
   ),
 ];
 

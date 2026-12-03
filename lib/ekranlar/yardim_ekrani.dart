@@ -11,9 +11,18 @@ class YardimEkrani extends StatelessWidget {
   static const _sorular = [
     (
       soru: 'Engelli park yeri rezervasyonu nasıl yapılır?',
-      cevap: 'Ana Menü\'den Otopark bölümüne girin, bir otopark seçin ve '
-          '"Rezervasyon Yap" düğmesine dokunun. Tarih ve saat seçtikten '
-          'sonra rezervasyonunuz Rezervasyonlarım sekmesinde görünür.',
+      cevap: 'Rezervasyon şimdilik deneme amaçlıdır ve gerçek bir yer ayırmaz. '
+          'Otopark listesinin sonundaki "Rezervasyonu deneyin" kartına dokunun, '
+          'bir otopark, tarih ve saat seçin. Deneme rezervasyonunuz '
+          'Rezervasyonlarım sekmesinde görünür.',
+    ),
+    (
+      soru: 'Otopark listesinde neler var?',
+      cevap: 'Seçtiğiniz ildeki, açık haritalarda ve belediye verilerinde '
+          'kayıtlı otoparklar. Siteye veya personele özel olanlar alınmaz. '
+          'Engelli yeri olduğu bilinenler en üsttedir. Diğerlerinde engelli '
+          'yeri bilgisi girilmemiştir; bu, engelli yeri olmadığı anlamına '
+          'gelmez.',
     ),
     (
       soru: 'Rezervasyonumu nasıl iptal ederim?',
@@ -35,7 +44,7 @@ class YardimEkrani extends StatelessWidget {
     (
       soru: 'Yerlerin bilgileri nereden geliyor?',
       cevap: 'Hastane, istasyon, müze gibi yerlerin bilgileri '
-          'OpenStreetMap ve Overture Maps açık verilerinden alınır. Bilgiler '
+          'OpenStreetMap, Overture Maps ve belediye açık verilerinden alınır. Bilgiler '
           'eksik veya eski olabilir. "Erişim bilgisi yok" yazan yerlere '
           'gitmeden önce arayıp sormanızı öneririz.',
     ),

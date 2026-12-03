@@ -1,16 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/kategoriler.dart';
 import '../data/ornek_veriler.dart';
-import '../data/sehirler.dart';
 import '../models/park_yeri.dart';
-import '../servisler/sehir_servisi.dart';
 import 'mekan_liste_ekrani.dart';
 import 'otopark_detay_ekrani.dart';
 
 enum _Filtre { tumu, yakin, bos, ucretsiz }
 
-/// Erişilebilir otoparkların listelendiği ve arandığı ekran.
+/// Rezervasyonun örnek otoparklarla denendiği ekran. Gerçek otoparklar
+/// `MekanListeEkrani` içindedir.
 class OtoparkEkrani extends StatefulWidget {
   const OtoparkEkrani({super.key});
 
@@ -57,7 +55,7 @@ class _OtoparkEkraniState extends State<OtoparkEkrani> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Engelli Otopark Bul'),
+        title: const Text('Rezervasyon Denemesi'),
         backgroundColor: const Color(0xFF00695C),
         foregroundColor: Colors.white,
       ),
@@ -110,32 +108,12 @@ class _OtoparkEkraniState extends State<OtoparkEkrani> {
               ],
             ),
           ),
-          // Seçili şehirdeki engelli park alanları (OpenStreetMap)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-            child: Card(
-              elevation: 0,
-              margin: EdgeInsets.zero,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: Colors.teal.shade100),
-              ),
-              child: ValueListenableBuilder<String>(
-                valueListenable: SehirServisi.secili,
-                builder: (context, il, _) => ListTile(
-                  leading: const Icon(Icons.map_outlined,
-                      color: Color(0xFF00695C)),
-                  title: Text('${sehirAdi(il)} engelli park yerleri'),
-                  subtitle: const Text('Haritada işaretli tüm park alanları'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          MekanListeEkrani(kategori: kategori('otopark')),
-                    ),
-                  ),
-                ),
-              ),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+            child: Text(
+              'Bu sayfadaki otoparkların boş yer, ücret ve uzaklık bilgileri '
+              'örnektir. Rezervasyon gerçek bir yer ayırmaz.',
+              style: TextStyle(color: Colors.red.shade900, fontSize: 13),
             ),
           ),
           const SizedBox(height: 4),

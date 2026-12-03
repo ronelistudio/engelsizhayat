@@ -176,6 +176,34 @@ void main() {
     }
   });
 
+  testWidgets('Engelli yeri olan otopark listenin başında, arama süzer', (tester) async {
+    SehirServisi.istemci = MockClient((_) async => http.Response(
+        '{"otopark":[{"i":"b","a":"Bir","t":"Otopark","e":"y","la":41,"lo":29},'
+        '{"i":"c","a":"Iki","t":"Engelli Otoparkı","la":41,"lo":29}]}',
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'}));
+    await SehirServisi.sec('80');
+    await tester.runAsync(() => SehirServisi.veri('80'));
+    addTearDown(() => SehirServisi.secili.value = '34');
+    await tester.pumpWidget(MaterialApp(
+        home: MekanListeEkrani(kategori: kategori('otopark'))));
+    await tester.pump(const Duration(seconds: 1));
+    // Yüklenmiş verinin sayfaya ulaşması gerçek zaman ister
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('Iki')).dy,
+        lessThan(tester.getTopLeft(find.text('Bir')).dy));
+
+    // Arama kutusuna dokunup yazmak listeyi süzer
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    tester.testTextInput.enterText('bir');
+    await tester.pump();
+    expect(find.text('Bir'), findsOneWidget);
+    expect(find.text('Iki'), findsNothing);
+  });
+
   // Dar telefonda ve en büyük yazıda sayfalar taşmamalı.
   for (final olcek in [1.0, 2.0]) {
     final sayfalar = <String, Widget Function()>{
@@ -194,7 +222,8 @@ void main() {
       'Profil': () =>
           ProfilEkrani(ad: 'Ayşe', email: 'a@b.c', onGuncelle: (_) {}),
       'Hizmetlerimiz': () => const HizmetlerimizEkrani(),
-      'Otopark': () => const OtoparkEkrani(),
+      'Otopark listesi': () => MekanListeEkrani(kategori: kategori('otopark')),
+      'Rezervasyon denemesi': () => const OtoparkEkrani(),
       'Rezervasyonlarım': () => const RezervasyonlarimEkrani(),
       'Araç kartı': () => const AracKartiEkrani(),
       'Yer': () => MekanDetayEkrani(
@@ -210,10 +239,17 @@ void main() {
         SehirServisi.istemci =
             MockClient((_) async => http.Response(
             '{"saglik":[{"i":"a","a":"Deneme Hastanesi","t":"Hastane",'
-            '"r":"Uzun Bir Cadde No 15","e":"l","la":41,"lo":29}]}',
-            200));
+            '"r":"Uzun Bir Cadde No 15","e":"l","la":41,"lo":29}],'
+            '"otopark":[{"i":"b","a":"Açık Otopark","t":"Açık Otopark",'
+            '"e":"y","la":41,"lo":29},{"i":"c","a":"Katlı Otopark",'
+            '"t":"Engelli Otoparkı","o":["4 engelli park yeri","Ücretli"],'
+            '"la":41,"lo":29}]}',
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'}));
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
             const MethodChannel('flutter_tts'), (_) async => 1);
+        // Liste sayfaları yükleniyor ekranında kalmasın
+        await tester.runAsync(() => SehirServisi.veri('34'));
         await tester.pumpWidget(MaterialApp(
           builder: (c, child) => MediaQuery(
             data: MediaQuery.of(c)
@@ -223,7 +259,13 @@ void main() {
           home: s.value(),
         ));
         await tester.pump(const Duration(seconds: 1));
+        // Yüklenmiş verinin sayfaya ulaşması gerçek zaman ister
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pump();
         expect(tester.takeException(), isNull);
+        if (s.key.endsWith('listesi')) {
+          expect(find.byType(MekanKarti), findsWidgets);
+        }
         // Sayfanın sonuna kadar kaydırarak bütün parçaları çizdir
         final kayan = find.byType(Scrollable);
         if (kayan.evaluate().isNotEmpty) {

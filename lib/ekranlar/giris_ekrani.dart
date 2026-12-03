@@ -398,8 +398,9 @@ class _GirisEkraniState extends State<GirisEkrani> {
                               Row(
                                 children: [
                                   const Expanded(child: Divider()),
-                                  Flexible(
-                                    flex: 4,
+                                  ConstrainedBox(
+                                    constraints:
+                                        const BoxConstraints(maxWidth: 200),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 10),

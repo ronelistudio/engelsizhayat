@@ -7,7 +7,6 @@ import 'haklar_ekrani.dart';
 import 'iletisim_kartlari_ekrani.dart';
 import 'mekan_liste_ekrani.dart';
 import 'sehir_secici.dart';
-import 'otopark_ekrani.dart';
 import 'rezervasyonlarim_ekrani.dart';
 
 /// Uygulamanın ana menüsü.
@@ -42,14 +41,7 @@ class MenuEkrani extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bolumler = [
-      _BolumKarti(
-        ikon: Icons.local_parking,
-        baslik: 'Otopark',
-        aciklama: 'Engelli park yerlerini bulun, rezervasyon yapın',
-        renk: const Color(0xFF00695C),
-        sayfa: () => const OtoparkEkrani(),
-      ),
-      for (final k in kategoriler.where((k) => k.kod != 'otopark'))
+      for (final k in kategoriler)
         _BolumKarti(
           ikon: k.ikon,
           baslik: k.baslik,

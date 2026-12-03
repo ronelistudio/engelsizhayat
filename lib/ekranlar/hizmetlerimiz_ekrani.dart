@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../data/kategoriler.dart';
 import 'arac_karti_ekrani.dart';
 import 'mekan_liste_ekrani.dart';
-import 'otopark_ekrani.dart';
 import 'sehir_secici.dart';
 
 /// "Hizmetlerimiz" sekmesi — erişilebilir hizmetler listesi.
@@ -11,14 +10,7 @@ class HizmetlerimizEkrani extends StatelessWidget {
   const HizmetlerimizEkrani({super.key});
 
   static final _hizmetler = [
-    _Hizmet(
-      ikon: Icons.local_parking,
-      baslik: 'Otopark',
-      aciklama: 'Engelli park yerlerini bulun, rezervasyon yapın',
-      renk: const Color(0xFF00695C),
-      sayfa: () => const OtoparkEkrani(),
-    ),
-    for (final k in kategoriler.where((k) => k.kod != 'otopark'))
+    for (final k in kategoriler)
       _Hizmet(
         ikon: k.ikon,
         baslik: k.baslik,

@@ -12,6 +12,7 @@ import '../servisler/sehir_servisi.dart';
 import 'harita_ekrani.dart';
 import 'not_penceresi.dart';
 import 'ortak.dart';
+import 'otopark_ekrani.dart';
 import 'sehir_secici.dart';
 
 /// Bir hizmet kategorisinin, seçili şehirdeki yerlerini listeler:
@@ -72,9 +73,12 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
       };
       return liste..sort((a, b) => uzaklik[a]!.compareTo(uzaklik[b]!));
     }
-    // Erişilebilir yerler üstte; her grupta dosyadaki alfabetik sıra korunur.
+    // Engelli otoparkları ve erişilebilir yerler üstte; her grupta dosyadaki
+    // sıra korunur.
     return [
-      for (var s = 0; s < 4; s++) ...liste.where((m) => _sira(m.erisim) == s),
+      ...liste.where((m) => m.engelliOtoparki),
+      for (var s = 0; s < 4; s++)
+        ...liste.where((m) => !m.engelliOtoparki && _sira(m.erisim) == s),
     ];
   }
 
@@ -171,16 +175,19 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
-                      child: Row(
+                      // Büyük yazıda düğme alt satıra geçer
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Expanded(
-                            child: Text(
-                              _konum == null
-                                  ? '${sayiMetni(liste.length)} yer listelendi'
-                                  : '${sayiMetni(liste.length)} yer, en yakından uzağa',
-                              style: TextStyle(
-                                  color: Colors.grey.shade800, fontSize: 12.5),
-                            ),
+                          Text(
+                            _konum == null
+                                ? '${sayiMetni(liste.length)} yer listelendi'
+                                : '${sayiMetni(liste.length)} yer, en yakından uzağa',
+                            style: TextStyle(
+                                color: Colors.grey.shade800, fontSize: 12.5),
                           ),
                           TextButton.icon(
                             style: TextButton.styleFrom(
@@ -202,6 +209,7 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
                           ),
                         ],
                       ),
+                      ),
                     ),
                     Expanded(
                       child: liste.isEmpty
@@ -211,7 +219,11 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
                                   const EdgeInsets.fromLTRB(16, 8, 16, 100),
                               itemCount: liste.length + 1,
                               itemBuilder: (context, i) => i == liste.length
-                                  ? const _Kaynak()
+                                  ? Column(children: [
+                                      if (_k.kod == 'otopark')
+                                        _rezervasyonKarti(),
+                                      const _Kaynak(),
+                                    ])
                                   : MekanKarti(
                                       mekan: liste[i],
                                       kategori: _k,
@@ -240,6 +252,19 @@ class _MekanListeEkraniState extends State<MekanListeEkrani> {
       ),
     );
   }
+
+  Widget _rezervasyonKarti() => Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: ListTile(
+          leading: Icon(Icons.event_available, color: _k.renk),
+          title: const Text('Rezervasyonu deneyin'),
+          subtitle: const Text('Örnek otoparklarla, gerçek yer ayırmaz'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const OtoparkEkrani()),
+          ),
+        ),
+      );
 
   Widget _aramaKutusu() => Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -462,6 +487,12 @@ class MekanKarti extends StatelessWidget {
                               const Color(0xFF1565C0)),
                         etiket(Icons.category_outlined, mekan.tur,
                             kategori.renk),
+                        if (kategori.kod == 'otopark')
+                          for (final o in mekan.ozellikler.where((o) =>
+                              o.startsWith('Ücret') ||
+                              o.toLowerCase().contains('engelli')))
+                            etiket(Icons.check_circle_outline, o,
+                                const Color(0xFF2E7D32)),
                         etiket(e.ikon, e.metin, e.renk),
                         if (mekan.engelliTuvaleti == true)
                           etiket(Icons.wc, 'Engelli tuvaleti',
@@ -517,7 +548,7 @@ class _Kaynak extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Text(
           'Veriler: © OpenStreetMap katkıda bulunanlar (ODbL), '
-          'Overture Maps Foundation. '
+          'Overture Maps Foundation, İBB ve İzmir Büyükşehir Belediyesi açık verileri. '
           'Bilgiler hatalı veya eski olabilir; gitmeden önce doğrulamanız önerilir.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 11, color: Colors.grey.shade800),
@@ -700,9 +731,11 @@ class MekanDetayEkrani extends StatelessWidget {
               ),
               if (mekan.ozellikler.isNotEmpty) ...[
                 const SizedBox(height: 18),
-                const Text('Erişilebilirlik bilgileri',
-                    style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                Text(
+                    kategori.kod == 'otopark'
+                        ? 'Otopark bilgileri'
+                        : 'Erişilebilirlik bilgileri',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,

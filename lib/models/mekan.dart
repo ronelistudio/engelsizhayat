@@ -54,6 +54,9 @@ class Mekan {
         .replaceAll(';', ' ·');
   }
 
+  /// Engelliler için ayrılmış yeri olduğu bilinen otopark.
+  bool get engelliOtoparki => tur == 'Engelli Otoparkı';
+
   bool get erisilebilir => erisim == Erisim.uygun || erisim == Erisim.kismen;
 
   Map<String, dynamic> toJson() => {
